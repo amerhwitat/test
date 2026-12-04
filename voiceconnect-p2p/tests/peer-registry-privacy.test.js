@@ -47,7 +47,9 @@ test("consented directory records retain an address while unconsented records ne
   const privateEntry = sanitizePersistedPeer({ ...entry, addressShared: false });
   assert.equal(Object.hasOwn(privateEntry, "observedIp"), false);
   const results = searchRegistryPeers([persisted, privateEntry], "ami");
-  assert.equal(results.length, 1);
+  assert.equal(results.length, 2);
   assert.equal(results[0].observedIp, "203.0.113.8");
+  assert.equal(results[1].addressShared, false);
+  assert.equal(Object.hasOwn(results[1], "observedIp"), false);
   assert.deepEqual(searchRegistryPeers([persisted], "am"), []);
 });
