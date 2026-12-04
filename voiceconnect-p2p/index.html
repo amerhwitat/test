@@ -38,6 +38,12 @@
 <section class="controls panel"><div class="section-heading"><div><p class="eyebrow">TRUSTED CONTACTS</p><h2>Known peers</h2></div><span id="knownPeerCount" class="pill">0 saved</span></div>
 <p class="hint">The desktop app keeps an optional local <code>known-peers.json</code> file containing addresses that contacts explicitly chose to share. You can remove entries at any time. Remembered IPs are hints, not guaranteed direct WebRTC endpoints; reconnect through an invitation or room, not by scanning an address.</p>
 <div id="knownPeers" class="known-peers"><p class="hint">No remembered peers yet. Save a consenting peer from the live participant list.</p></div>
+<div class="directory-search">
+  <label for="directoryQuery">Opt-in internet peer directory</label>
+  <div class="actions"><input id="directoryQuery" type="search" minlength="3" maxlength="64" placeholder="Search nickname or GUID (3+ characters)"><button type="button" id="directorySearchBtn" class="secondary" disabled>Search peers</button></div>
+  <p class="hint">Searches only profiles explicitly saved to this signaling server. A peer's IP is shown only when that peer separately consented to share it. Join an invited room first; this is not an IP scanner.</p>
+  <div id="directoryResults" class="known-peers" aria-live="polite"><p class="hint">Join a room to search the opt-in directory.</p></div>
+</div>
 </section>
 <section class="controls panel"><div class="section-heading"><div><p class="eyebrow">MESSAGE SECURITY</p><h2>Optional end-to-end chat encryption</h2></div><span id="encryptionState" class="pill">Off</span></div>
 <label class="consent"><input id="encryptionEnabled" type="checkbox"><span>Encrypt chat messages with a shared passphrase (AES-GCM). All room participants must enter the same passphrase.</span></label>
