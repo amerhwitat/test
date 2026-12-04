@@ -157,6 +157,27 @@ async function rememberPeer(id) {
   status("Saved consenting peer to your local known-peers JSON cache.");
 }
 
+function renderDirectoryResults(peers) {
+  const host=$("directoryResults"); if(!host)return; host.replaceChildren();
+  if(!peers.length){const p=document.createElement("p");p.className="hint";p.textContent="No opted-in profiles matched that search.";host.append(p);return;}
+  for(const peer of peers){
+    const row=document.createElement("div");row.className="known-peer-row";
+    const label=document.createElement("span");
+    label.textContent=(peer.nickname||"Peer")+" · "+(peer.userGuid||"").slice(0,8)+(peer.addressShared&&peer.observedIp?" · "+peer.observedIp:" · IP not shared");
+    row.append(label);
+    const copy=document.createElement("button");copy.type="button";copy.className="secondary";copy.textContent="Copy GUID";
+    copy.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(peer.userGuid||"");status("Peer GUID copied.");}catch{status("Clipboard permission unavailable.");}});
+    row.append(copy);
+    if(peer.addressShared&&peer.observedIp&&peer.peerId){
+      peerProfiles.set(peer.peerId,peer);
+      const remember=document.createElement("button");remember.type="button";remember.className="secondary";remember.textContent="Remember IP";
+      remember.addEventListener("click",()=>rememberPeer(peer.peerId).catch(error=>status(error.message)));
+      row.append(remember);
+    }
+    host.append(row);
+  }
+}
+
 function makePeerCard(id, data = {}) {
   const card = document.createElement("article"); card.className = "peer-card";
   const head = document.createElement("div"); head.className = "peer-head";
@@ -480,16 +501,16 @@ async function connectSignaling(){
     const msg=JSON.parse(event.data);
     if(msg.type==="welcome")myId=msg.peerId;
     if(msg.type==="joined"){
-      clearTimeout(timeout);roomName=msg.room;status("Discovering peers · "+roomName,true);joinBtn.disabled=true;leaveBtn.disabled=false;roomInput.disabled=true;shareScreenBtn.disabled=!localStream;$("saveProfileBtn").disabled=false;
+      clearTimeout(timeout);roomName=msg.room;status("Discovering peers · "+roomName,true);joinBtn.disabled=true;leaveBtn.disabled=false;roomInput.disabled=true;shareScreenBtn.disabled=!localStream;$("saveProfileBtn").disabled=false;$("directorySearchBtn").disabled=false;
       for(const p of msg.peers){peerProfiles.set(p.peerId,p);await createPeer(p.peerId,true,p);}sendProfile();resolve();
     }
     if(msg.type==="peer-joined"){peerProfiles.set(msg.peer.peerId,msg.peer);status("Peer discovered · "+msg.peer.nickname,true);await createPeer(msg.peer.peerId,false,msg.peer);}
     if(msg.type==="peer-profile")updatePeerCard(msg.peer.peerId,msg.peer);
-    if(msg.type==="peer-exchange"){for(const peer of msg.peers||[]){peerProfiles.set(peer.peerId,peer);updatePeerCard(peer.peerId,peer);}}
+    if(msg.type==="peer-exchange"){for(const peer of msg.peers||[]){peerProfiles.set(peer.peerId,peer);updatePeerCard(peer.peerId,peer);}}\n    if(msg.type==="directory-results")renderDirectoryResults(msg.peers||[]);
     if(msg.type==="peer-left"){removePeer(msg.peerId);peerProfiles.delete(msg.peerId);status("Peer left · "+roomName,true);}
     if(msg.type==="signal")await handleSignal(msg.from,msg.payload);
     if(msg.type==="chat")await receiveChatMessage(msg.message);
-    if(msg.type==="profile-saved")$("profileStatus").textContent=msg.saved?"Profile and observed IP saved to local JSON registry.":"Profile active for this session; persistent IP logging is off.";
+    if(msg.type==="profile-saved")$("profileStatus").textContent=msg.saved?"Profile saved to this host opt-in directory. IP is retained only if address sharing is enabled.":"Profile active for this session; server-side directory persistence is off.";
     if(msg.type==="error")status(msg.message);
   };
   socket.onerror=()=>{clearTimeout(timeout);reject(new Error("Could not connect to signaling service"));};
@@ -580,7 +601,7 @@ shareScreenBtn.addEventListener("click", async () => {
   catch (err) { status(err.message, !!roomName); }
 });
 
-function cleanupRoom(){for(const id of[...peerConnections.keys()])removePeer(id);peerProfiles.clear();if(screenStream){screenStream.getTracks().forEach(t=>t.stop());screenStream=null;}if(window.voiceConnectDesktop?.revokeMediaConsent)window.voiceConnectDesktop.revokeMediaConsent("screen").catch(error=>console.warn("Could not revoke screen-share consent",error)); $("localScreenPreview").srcObject=null;$("localScreenPreview").hidden=true;shareScreenBtn.disabled=true;shareScreenBtn.textContent="Share screen";roomName=null;joinBtn.disabled=false;leaveBtn.disabled=true;roomInput.disabled=false;$("saveProfileBtn").disabled=true;status("Offline");updatePeerCount();}
+function cleanupRoom(){for(const id of[...peerConnections.keys()])removePeer(id);peerProfiles.clear();if(screenStream){screenStream.getTracks().forEach(t=>t.stop());screenStream=null;}if(window.voiceConnectDesktop?.revokeMediaConsent)window.voiceConnectDesktop.revokeMediaConsent("screen").catch(error=>console.warn("Could not revoke screen-share consent",error)); $("localScreenPreview").srcObject=null;$("localScreenPreview").hidden=true;shareScreenBtn.disabled=true;shareScreenBtn.textContent="Share screen";roomName=null;joinBtn.disabled=false;leaveBtn.disabled=true;roomInput.disabled=false;$("saveProfileBtn").disabled=true;$("directorySearchBtn").disabled=true;$("directoryResults").replaceChildren(Object.assign(document.createElement("p"),{className:"hint",textContent:"Join a room to search the opt-in directory."}));status("Offline");updatePeerCount();}
 function leaveRoom(){if(screenStream)stopScreenShare();send({type:"leave"});socket?.close();socket=null;cleanupRoom();}
 joinBtn.addEventListener("click",async()=>{try{joinBtn.disabled=true;status("Connecting…");await connectSignaling();}catch(err){status(err.message);joinBtn.disabled=false;socket?.close();socket=null;}});
 leaveBtn.addEventListener("click",leaveRoom);
@@ -641,6 +662,13 @@ $("encryptionEnabled").addEventListener("change",async()=>{
 });
 $("encryptionPassphrase").addEventListener("change",()=>{if($("encryptionEnabled").checked){$("encryptionEnabled").checked=false;encryptionKey=null;$("encryptionPassphrase").disabled=false;$("encryptionState").textContent="Off";$("encryptionStatus").textContent="Passphrase changed. Enable encryption again to derive a new key."; }});
 loadKnownPeers();
+$("directorySearchBtn")?.addEventListener("click",()=>{
+  const query=$("directoryQuery").value.trim();
+  if(query.length<3){status("Enter at least three characters to search.");return;}
+  $("directoryResults").replaceChildren(Object.assign(document.createElement("p"),{className:"hint",textContent:"Searching opt-in peer directory…"}));
+  send({type:"directory-search",query});
+});
+$("directoryQuery")?.addEventListener("keydown",event=>{if(event.key==="Enter")$("directorySearchBtn").click();});
 // Marker is set only after every static UI control has its event handler.
 window.__voiceConnectRendererReady = true;
 window.dispatchEvent(new Event("voiceconnect:renderer-ready"));
