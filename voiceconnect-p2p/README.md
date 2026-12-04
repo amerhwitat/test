@@ -363,3 +363,8 @@ These articles describe the current prototype and distinguish implemented featur
 The current release workflow includes Windows base, Direct3D 11 and OpenGL package builds, MSI install/uninstall checks, packaged GUI startup checks and a trusted mouse-click smoke test. Linux AppImage/DEB and macOS DMG/ZIP builds run on their native GitHub-hosted runners. Java/Python/C++ companion chat clients are built separately and are not substitutes for the desktop media engine. Workflow artifacts are retained for 90 days; they are temporary CI downloads, not permanent signed releases.
 
 The native C++ desktop implementation is being developed separately in [amerhwitat/VoiceConnect-P2P](https://github.com/amerhwitat/VoiceConnect-P2P). This Electron app remains the more feature-rich camera/video/chat prototype while the C++ app catches up.
+
+
+## Dependency security refresh (2026-12-04)
+
+The committed lockfile was refreshed by CI without forcing a major Electron Builder upgrade. The updated dependency tree pins patched `cross-spawn`, `tar`, and `ws` versions. The lockfile-refresh workflow verifies that npm audit reports zero high and zero critical advisories before committing the lockfile. Moderate advisories in the current Electron Builder toolchain are still tracked separately and must be reviewed before a production release.
