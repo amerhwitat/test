@@ -27,7 +27,9 @@ jobs:
         with:
           node-version: 24.22.1
       - name: Refresh vulnerable transitive dependencies without major upgrades
-        run: npm audit fix --package-lock-only --ignore-scripts
+        run: |
+          npm audit fix --package-lock-only --ignore-scripts || code=$?
+          if [ "${code:-0}" -gt 1 ]; then exit "$code"; fi
       - name: Require no high or critical advisories
         run: |
           npm audit --json > audit.json || code=$?
