@@ -14,7 +14,7 @@ Independent browser and desktop voice/video application inspired by the user exp
 
 ## Automatic peer discovery and IP handling
 
-Discovery is room-based: when a participant joins a room, the signaling service automatically shares their peer ID, nickname and avatar with the room. Existing members are returned to newcomers. It does not scan arbitrary IP ranges, probe ports, or attempt to discover devices that have not opted into a room.
+Room discovery is automatic for participants who join the same invited room. In addition, a connected room member can search this signaling host's opt-in directory by nickname or GUID. Only profiles explicitly saved by their owners appear; an IP address is returned only when that owner separately enabled address sharing. Results are rate-limited and bounded. This is a per-server directory, not a federated DHT or universal Internet directory. It does not scan arbitrary IP ranges, probe ports, or discover devices that have not opted in.
 
 A browser cannot reliably obtain another peer's real IP address from WebRTC: modern browsers intentionally restrict this information and may expose mDNS host candidates instead. The signaling server sees the remote address of its WebSocket connection. If the user explicitly checks the save-consent box, the server writes that observed address and profile to its local JSON registry. Behind a reverse proxy, set `TRUST_PROXY=1` only when that proxy strips untrusted forwarded headers and writes its own `X-Forwarded-For`. Otherwise the recorded address may be the proxy address. The registry is sensitive data: keep the host private, restrict filesystem access, and apply retention/deletion rules appropriate to your users.
 
