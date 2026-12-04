@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildRegistryEntry, sanitizePersistedPeer, searchRegistryPeers } from "../server.js";
+import { buildRegistryEntry, sanitizePersistedPeer, searchRegistryPeers, removeRegistryPeer } from "../server.js";
 
 test("peer registry omits observed IP unless address sharing is explicitly enabled", () => {
   const base = {
@@ -52,4 +52,15 @@ test("consented directory records retain an address while unconsented records ne
   assert.equal(results[1].addressShared, false);
   assert.equal(Object.hasOwn(results[1], "observedIp"), false);
   assert.deepEqual(searchRegistryPeers([persisted], "am"), []);
+});
+
+
+test("revoking save consent removes the persisted directory profile", () => {
+  const records = [
+    { userGuid: "keep", nickname: "Keep" },
+    { userGuid: "remove", nickname: "Remove", observedIp: "203.0.113.9", addressShared: true }
+  ];
+  const remaining = removeRegistryPeer(records, "remove");
+  assert.deepEqual(remaining.map(peer => peer.userGuid), ["keep"]);
+  assert.equal(removeRegistryPeer(remaining, "missing"), remaining);
 });
