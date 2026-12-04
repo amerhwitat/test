@@ -162,6 +162,7 @@ function renderDirectoryResults(peers) {
   if(!peers.length){const p=document.createElement("p");p.className="hint";p.textContent="No opted-in profiles matched that search.";host.append(p);return;}
   for(const peer of peers){
     const row=document.createElement("div");row.className="known-peer-row";
+    const avatar=document.createElement("img");avatar.className="peer-avatar";avatar.src=safeAvatarSrc(peer.avatar);avatar.alt=(peer.nickname||"Peer")+" avatar";avatar.width=36;avatar.height=36;row.append(avatar);
     const label=document.createElement("span");
     label.textContent=(peer.nickname||"Peer")+" · "+(peer.userGuid||"").slice(0,8)+(peer.addressShared&&peer.observedIp?" · "+peer.observedIp:" · IP not shared");
     row.append(label);
