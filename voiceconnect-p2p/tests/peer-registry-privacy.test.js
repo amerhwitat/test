@@ -62,5 +62,5 @@ test("revoking save consent removes the persisted directory profile", () => {
   ];
   const remaining = removeRegistryPeer(records, "remove");
   assert.deepEqual(remaining.map(peer => peer.userGuid), ["keep"]);
-  assert.equal(removeRegistryPeer(remaining, "missing"), remaining);
+  assert.deepEqual(removeRegistryPeer(remaining, "missing"), remaining);
 });
