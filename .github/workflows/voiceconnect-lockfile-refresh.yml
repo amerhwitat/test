@@ -1,0 +1,46 @@
+name: VoiceConnect lockfile security refresh
+on:
+  push:
+    branches: [feat/voiceconnect-p2p-camera]
+    paths:
+      - "voiceconnect-p2p/package.json"
+      - "voiceconnect-p2p/package-lock.json"
+      - ".github/workflows/voiceconnect-lockfile-refresh.yml"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: voiceconnect-lockfile-refresh
+  cancel-in-progress: false
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: voiceconnect-p2p
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.22.1
+      - name: Refresh vulnerable transitive dependencies without major upgrades
+        run: npm audit fix --package-lock-only --ignore-scripts
+      - name: Require no high or critical advisories
+        run: |
+          npm audit --json > audit.json || code=$?
+          node -e "const a=require('./audit.json');const v=a.metadata?.vulnerabilities||{};console.log(v);if((v.high||0)||(v.critical||0))process.exit(1)"
+      - name: Commit refreshed lockfile
+        run: |
+          rm -f audit.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git diff --quiet -- package-lock.json; then
+            echo "Lockfile already current; no commit required."
+          else
+            git add package-lock.json
+            git commit -m "fix: refresh vulnerable VoiceConnect npm dependencies"
+            git push origin "HEAD:${{ github.ref_name }}"
+          fi
