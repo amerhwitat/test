@@ -20,7 +20,7 @@ A browser cannot reliably obtain another peer's real IP address from WebRTC: mod
 
 ## Run as a local web app
 
-Requirements: Node.js 20+.
+Requirements: Node.js 24+.
 
 ```sh
 cd voiceconnect-p2p
@@ -32,7 +32,7 @@ Open http://localhost:8787 in two browser profiles/devices. Join the same room a
 
 ## Desktop builds (Windows / Linux / macOS)
 
-Install Node.js 20+ and npm on the target build OS, then:
+Install Node.js 24+ and npm on the target build OS, then:
 
 ```sh
 npm install
@@ -75,7 +75,7 @@ Nicknames are display labels and are deliberately **not unique**. Each browser p
 
 ## Build and run on Windows
 
-Install Node.js 20 LTS or newer, then double-click one of these files from File Explorer:
+Install Node.js 24 LTS or newer, then double-click one of these files from File Explorer:
 
 - `build-windows.bat` — installs dependencies if needed, runs syntax checks, then creates the Windows NSIS installer and portable executable in `dist\\`.
 - `run-windows.bat` — starts the local signaling/web server for browser use.
@@ -356,3 +356,10 @@ See [FILE_TRANSFER_TEST_PLAN.md](FILE_TRANSFER_TEST_PLAN.md) for repeatable two-
 - [Privacy, security and deployment boundaries](articles/privacy-security-and-deployment.md)
 
 These articles describe the current prototype and distinguish implemented features from release-gated or externally unverified capabilities.
+
+
+## Current cross-platform validation status
+
+The current release workflow includes Windows base, Direct3D 11 and OpenGL package builds, MSI install/uninstall checks, packaged GUI startup checks and a trusted mouse-click smoke test. Linux AppImage/DEB and macOS DMG/ZIP builds run on their native GitHub-hosted runners. Java/Python/C++ companion chat clients are built separately and are not substitutes for the desktop media engine. Workflow artifacts are retained for 90 days; they are temporary CI downloads, not permanent signed releases.
+
+The native C++ desktop implementation is being developed separately in [amerhwitat/VoiceConnect-P2P](https://github.com/amerhwitat/VoiceConnect-P2P). This Electron app remains the more feature-rich camera/video/chat prototype while the C++ app catches up.
