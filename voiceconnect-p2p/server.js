@@ -68,7 +68,7 @@ try {
     registry = {
       version: 1,
       peers: parsed.peers.map(peer => {
-        if (peer && typeof peer === "object" && Object.hasOwn(peer, "observedIp")) privacyMigrationPending = true;
+        if (peer && typeof peer === "object" && Object.hasOwn(peer, "observedIp") && peer.addressShared !== true) privacyMigrationPending = true;
         return sanitizePersistedPeer(peer);
       }).filter(Boolean)
     };
@@ -160,7 +160,8 @@ function send(ws, message) { if (ws.readyState === WebSocket.OPEN) ws.send(JSON.
 export function sanitizePersistedPeer(peer) {
   if (!peer || typeof peer !== "object" || Array.isArray(peer)) return null;
   const { observedIp, ...privacySafePeer } = peer;
-  return privacySafePeer;
+  const addressShared = peer.addressShared === true && typeof observedIp === "string" && observedIp.length <= 128;
+  return { ...privacySafePeer, addressShared, ...(addressShared ? { observedIp } : {}) };
 }
 export function buildRegistryEntry({ peerId, userGuid, nickname, avatar, observedIp, shareAddress, firstSeen, lastSeen }) {
   return {
@@ -168,11 +169,30 @@ export function buildRegistryEntry({ peerId, userGuid, nickname, avatar, observe
     userGuid,
     nickname,
     avatar,
-    ...(shareAddress === true && observedIp ? { observedIp } : {}),
+    addressShared: shareAddress === true && typeof observedIp === "string" && observedIp.length <= 128,
+    ...(shareAddress === true && typeof observedIp === "string" && observedIp.length <= 128 ? { observedIp } : {}),
     firstSeen,
     lastSeen
   };
 }
+export function searchRegistryPeers(peers, query, limit = 25) {
+  const needle = String(query || "").trim().toLocaleLowerCase();
+  if (needle.length < 3 || !Array.isArray(peers)) return [];
+  const max = Math.max(1, Math.min(50, Number(limit) || 25));
+  return peers.filter(peer =>
+    String(peer.nickname || "").toLocaleLowerCase().includes(needle) ||
+    String(peer.userGuid || "").toLocaleLowerCase().includes(needle)
+  ).slice(0, max).map(peer => ({
+    peerId: String(peer.peerId || ""),
+    userGuid: String(peer.userGuid || ""),
+    nickname: String(peer.nickname || "Peer"),
+    avatar: String(peer.avatar || ""),
+    addressShared: peer.addressShared === true && typeof peer.observedIp === "string",
+    ...(peer.addressShared === true && typeof peer.observedIp === "string" ? { observedIp: peer.observedIp } : {}),
+    lastSeen: String(peer.lastSeen || "")
+  }));
+}
+
 function profileFor(ws) {
   return { peerId: ws.id, userGuid: ws.profile?.userGuid || ws.id, nickname: ws.profile?.nickname || "Guest", avatar: ws.profile?.avatar || "", addressShared: Boolean(ws.shareAddress), ...(ws.shareAddress && ws.ip ? { observedIp: ws.ip } : {}) };
 }
