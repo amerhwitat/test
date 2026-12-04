@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildRegistryEntry, sanitizePersistedPeer } from "../server.js";
+import { buildRegistryEntry, sanitizePersistedPeer, searchRegistryPeers } from "../server.js";
 
 test("peer registry omits observed IP unless address sharing is explicitly enabled", () => {
   const base = {
@@ -27,4 +27,27 @@ test("legacy peer registry migration removes previously persisted IP addresses",
   assert.equal(migrated.nickname, "Old Guest");
   assert.equal(sanitizePersistedPeer(null), null);
   assert.equal(sanitizePersistedPeer([]), null);
+});
+
+
+test("consented directory records retain an address while unconsented records never expose one", () => {
+  const entry = buildRegistryEntry({
+    peerId: "peer-3",
+    userGuid: "11111111-1111-4111-8111-111111111111",
+    nickname: "Amira",
+    avatar: "",
+    observedIp: "203.0.113.8",
+    shareAddress: true,
+    firstSeen: "2026-12-04T00:00:00.000Z",
+    lastSeen: "2026-12-04T01:00:00.000Z"
+  });
+  const persisted = sanitizePersistedPeer(entry);
+  assert.equal(persisted.addressShared, true);
+  assert.equal(persisted.observedIp, "203.0.113.8");
+  const privateEntry = sanitizePersistedPeer({ ...entry, addressShared: false });
+  assert.equal(Object.hasOwn(privateEntry, "observedIp"), false);
+  const results = searchRegistryPeers([persisted, privateEntry], "ami");
+  assert.equal(results.length, 1);
+  assert.equal(results[0].observedIp, "203.0.113.8");
+  assert.deepEqual(searchRegistryPeers([persisted], "am"), []);
 });
