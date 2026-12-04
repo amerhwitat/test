@@ -175,6 +175,11 @@ export function buildRegistryEntry({ peerId, userGuid, nickname, avatar, observe
     lastSeen
   };
 }
+export function removeRegistryPeer(peers, userGuid) {
+  if (!Array.isArray(peers) || !userGuid) return Array.isArray(peers) ? peers : [];
+  return peers.filter(peer => peer?.userGuid !== userGuid);
+}
+
 export function searchRegistryPeers(peers, query, limit = 25) {
   const needle = String(query || "").trim().toLocaleLowerCase();
   if (needle.length < 3 || !Array.isArray(peers)) return [];
@@ -246,7 +251,16 @@ wss.on("connection", (ws, req) => {
         registry.peers = [entry, ...registry.peers.filter(p => p.userGuid !== suppliedGuid)].slice(0, 500);
         try { await persistRegistry(); send(ws, { type: "profile-saved", saved: true }); }
         catch (err) { send(ws, { type: "error", message: "Could not save local peer registry: " + err.message }); }
-      } else send(ws, { type: "profile-saved", saved: false });
+      } else {
+        const before = registry.peers.length;
+        registry.peers = removeRegistryPeer(registry.peers, suppliedGuid);
+        try {
+          if (registry.peers.length !== before) await persistRegistry();
+          send(ws, { type: "profile-saved", saved: false, removed: registry.peers.length !== before });
+        } catch (err) {
+          send(ws, { type: "error", message: "Could not remove saved directory profile: " + err.message });
+        }
+      }
       for (const peer of rooms.get(ws.room)?.values() || []) if (peer !== ws) send(peer, { type: "peer-profile", peer: { ...profileFor(ws), profileUpdated: true } });
       send(ws, { type: "peer-exchange", peers: [...(rooms.get(ws.room)?.values() || [])].filter(peer => peer !== ws).map(profileFor) });
       return;
