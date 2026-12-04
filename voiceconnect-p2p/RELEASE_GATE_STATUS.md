@@ -1,28 +1,26 @@
-## Latest candidate evidence — commit df8a7b4d8bfba9b66079cfcccee2a7aaf6aa3cff (2026-12-04)
+## Latest candidate evidence — source commit de8e1ec25cf936d71baf060b3e3e3502b3aaff60 (2026-12-04)
 
-This candidate adds the consent-based peer directory search and revocation cleanup. Current verification:
+This source candidate adds rate-limited opt-in peer-directory search, consent-aware IP retention/revocation, and safe avatar rendering in search results.
 
-- [Cross-platform validation #47427111610](https://github.com/amerhwitat/test/actions/runs/47427111610): Linux build/package PASS; macOS build/package PASS; Windows build, Direct3D 11/OpenGL variant, MSI install/uninstall and real mouse-click smoke checks were still running at this status update.
-- [Security analysis #47427111381](https://github.com/amerhwitat/test/actions/runs/47427111381): PASS — CodeQL, dependency audit, secret scan and SBOM generation.
-- [Python/Web/Aurora #47427111387](https://github.com/amerhwitat/test/actions/runs/47427111387): PASS — Python 3.8, Python 3.14, Node/Web bridge and native Aurora Wayland smoke test.
-- Native Java/Python/C++ companion clients and production Compose/container/Caddy configuration checks: PASS in cross-platform run #47427111610. This is not a production deployment.
-- The committed npm lockfile refresh reports zero high and zero critical advisories. Moderate Electron Builder toolchain advisories remain and require review before a production release.
+- [Cross-platform validation #47428009680](https://github.com/amerhwitat/test/actions/runs/47428009680): Linux build/package PASS; Windows packaging and GUI-click checks IN PROGRESS; macOS build/package QUEUED at this status update.
+- [Security analysis #47428009723](https://github.com/amerhwitat/test/actions/runs/47428009723): PASS — CodeQL, dependency audit, secret scan and SBOM.
+- [Python/Web/Aurora #47428009704](https://github.com/amerhwitat/test/actions/runs/47428009704): PASS — Python 3.8/3.14, Node/Web, and native Aurora Wayland smoke test.
+- Native Java/Python/C++ companion clients and production Compose/container/Caddy configuration checks: PASS in cross-platform run #47428009680. This is not a production deployment.
+- The committed npm lockfile reports zero high and zero critical advisories. Moderate Electron Builder toolchain advisories remain for release review.
 
-Available preview downloads from cross-platform run #47427111610 (temporary CI artifacts; repository access may be required):
+Available preview downloads from run #47428009680 (temporary CI artifacts; repository access may be required):
 
-- [Linux desktop package](https://github.com/amerhwitat/test/actions/runs/47427111610/artifacts/15890736091) — 352 MB.
-- [macOS desktop package](https://github.com/amerhwitat/test/actions/runs/47427111610/artifacts/15891741767) — 607 MB.
-- Windows package: pending the Windows build/install/click-smoke job; no artifact link is claimed yet.
-- [Native companion clients](https://github.com/amerhwitat/test/actions/runs/47427111610/artifacts/15890344601).
-- [Browser extensions](https://github.com/amerhwitat/test/actions/runs/47427111610/artifacts/15889979581).
+- [Linux desktop package](https://github.com/amerhwitat/test/actions/runs/47428009680/artifacts/15891433407) — 352 MB.
+- Windows package: pending the Windows base/D3D11/OpenGL build, installer/uninstaller, startup and mouse-click checks.
+- macOS package: pending the macOS runner.
 
-The separate native C++ desktop repository [PR #1](https://github.com/amerhwitat/VoiceConnect-P2P/pull/1) passed Windows, Linux and macOS build/test/package CI in [run 47426518039](https://github.com/amerhwitat/VoiceConnect-P2P/actions/runs/47426518039). Windows includes OpenGL and Direct3D 11 executables plus WiX MSI, NSIS EXE installer and ZIP; Linux includes DEB/TGZ; macOS includes DMG/TGZ. Its artifacts expire 2027-01-03:
+The separate native C++ desktop repository [PR #1](https://github.com/amerhwitat/VoiceConnect-P2P/pull/1) passed Windows, Linux and macOS build/test/package CI in [run 47427318416](https://github.com/amerhwitat/VoiceConnect-P2P/actions/runs/47427318416). Windows includes OpenGL and Direct3D 11 executables plus WiX MSI, NSIS EXE installer and ZIP; Linux includes DEB/TGZ; macOS includes DMG/TGZ. Its artifacts expire 2027-01-03:
 
-- [Native Windows package bundle](https://github.com/amerhwitat/VoiceConnect-P2P/actions/runs/47426518039/artifacts/15889694827).
-- [Native Linux package bundle](https://github.com/amerhwitat/VoiceConnect-P2P/actions/runs/47426518039/artifacts/15890910665).
-- [Native macOS package bundle](https://github.com/amerhwitat/VoiceConnect-P2P/actions/runs/47426518039/artifacts/15890755712).
+- [Native Windows package bundle](https://github.com/amerhwitat/VoiceConnect-P2P/actions/runs/47427318416/artifacts/15892103193).
+- [Native Linux package bundle](https://github.com/amerhwitat/VoiceConnect-P2P/actions/runs/47427318416/artifacts/15889639930).
+- [Native macOS package bundle](https://github.com/amerhwitat/VoiceConnect-P2P/actions/runs/47427318416/artifacts/15891866484).
 
-The Electron packages are temporary unsigned CI previews retained for 90 days, not permanent signed releases. The native C++ packages are also unsigned previews. No Authenticode signing, Apple notarization, production deployment, physical two-device acceptance or independent security review is claimed.
+The Electron artifacts are unsigned CI previews retained for 90 days, not permanent signed releases. The native C++ artifacts are also unsigned previews. No Authenticode signing, Apple notarization, production deployment, physical two-device acceptance or independent security review is claimed.
 
 # VoiceConnect release-gate status
 
