@@ -1,41 +1,32 @@
-## Latest candidate evidence — commit 2d551f2440c41ecac8cc455429ecf991a37aa63e (2026-10-31)
+## Latest candidate evidence — commit df8a7b4d8bfba9b66079cfcccee2a7aaf6aa3cff (2026-12-04)
 
-This is the current source candidate. The following three workflows completed successfully on this exact SHA:
+This candidate adds the consent-based peer directory search and revocation cleanup. Current verification:
 
-- [Cross-platform validation #41182742327](https://github.com/amerhwitat/test/actions/runs/41182742327): PASS.
-- [Security analysis #41182742208](https://github.com/amerhwitat/test/actions/runs/41182742208): PASS (CodeQL analysis, dependency audit, secret scan and SBOM job).
-- [Python/Web/Aurora #41182742197](https://github.com/amerhwitat/test/actions/runs/41182742197): PASS (Python 3.8, Python 3.14, Node/Web and native Aurora).
+- [Cross-platform validation #47427111610](https://github.com/amerhwitat/test/actions/runs/47427111610): Linux build/package PASS; macOS build/package PASS; Windows build, Direct3D 11/OpenGL variant, MSI install/uninstall and real mouse-click smoke checks were still running at this status update.
+- [Security analysis #47427111381](https://github.com/amerhwitat/test/actions/runs/47427111381): PASS — CodeQL, dependency audit, secret scan and SBOM generation.
+- [Python/Web/Aurora #47427111387](https://github.com/amerhwitat/test/actions/runs/47427111387): PASS — Python 3.8, Python 3.14, Node/Web bridge and native Aurora Wayland smoke test.
+- Native Java/Python/C++ companion clients and production Compose/container/Caddy configuration checks: PASS in cross-platform run #47427111610. This is not a production deployment.
+- The committed npm lockfile refresh reports zero high and zero critical advisories. Moderate Electron Builder toolchain advisories remain and require review before a production release.
 
-Verified platform outputs and acceptance steps:
+Available preview downloads from cross-platform run #47427111610 (temporary CI artifacts; repository access may be required):
 
-- Linux desktop: build and artifact upload PASS.
-- macOS desktop: build and artifact upload PASS; unsigned preview only.
-- Windows desktop: npm tests and base package build PASS; Direct3D 11 and OpenGL variants PASS; MSI install/uninstall verification PASS; packaged GUI startup PASS; diagnostics upload PASS.
-- Browser extension validation and packaging: PASS.
-- Native Java, Python and C++ companion chat-client build checks: PASS.
-- Production Compose/container/Caddy configuration checks: PASS; no production deployment.
-- CycloneDX SBOM and Gitleaks scan artifacts generated; dependency audit and CodeQL jobs PASS.
+- [Linux desktop package](https://github.com/amerhwitat/test/actions/runs/47427111610/artifacts/15890736091) — 352 MB.
+- [macOS desktop package](https://github.com/amerhwitat/test/actions/runs/47427111610/artifacts/15891741767) — 607 MB.
+- Windows package: pending the Windows build/install/click-smoke job; no artifact link is claimed yet.
+- [Native companion clients](https://github.com/amerhwitat/test/actions/runs/47427111610/artifacts/15890344601).
+- [Browser extensions](https://github.com/amerhwitat/test/actions/runs/47427111610/artifacts/15889979581).
 
-Important qualification: a successful CodeQL workflow run means the analysis job completed, but it does not by itself prove that all previously reported PR alerts are closed or formally dispositioned. The code-scanning alert inventory could not be independently retrieved through the available repository interface in this pass. Keep any outstanding alert/review finding open until inspected in GitHub Security > Code scanning.
+The separate native C++ desktop repository [PR #1](https://github.com/amerhwitat/VoiceConnect-P2P/pull/1) passed Windows, Linux and macOS build/test/package CI in [run 47426518039](https://github.com/amerhwitat/VoiceConnect-P2P/actions/runs/47426518039). Windows includes OpenGL and Direct3D 11 executables plus WiX MSI, NSIS EXE installer and ZIP; Linux includes DEB/TGZ; macOS includes DMG/TGZ. Its artifacts expire 2027-01-03:
 
-Preview artifacts (GitHub login/repository access may be required; artifacts expire according to GitHub retention):
+- [Native Windows package bundle](https://github.com/amerhwitat/VoiceConnect-P2P/actions/runs/47426518039/artifacts/15889694827).
+- [Native Linux package bundle](https://github.com/amerhwitat/VoiceConnect-P2P/actions/runs/47426518039/artifacts/15890910665).
+- [Native macOS package bundle](https://github.com/amerhwitat/VoiceConnect-P2P/actions/runs/47426518039/artifacts/15890755712).
 
-- [Windows desktop package](https://github.com/amerhwitat/test/actions/runs/41182742327/artifacts/13036600045) — 1.56 GB.
-- [Windows Direct3D 11 variant](https://github.com/amerhwitat/test/actions/runs/41182742327/artifacts/13036425508).
-- [Windows OpenGL variant](https://github.com/amerhwitat/test/actions/runs/41182742327/artifacts/13036370554).
-- [Windows diagnostics](https://github.com/amerhwitat/test/actions/runs/41182742327/artifacts/13035855753).
-- [macOS desktop package](https://github.com/amerhwitat/test/actions/runs/41182742327/artifacts/13035453531).
-- [Linux desktop package](https://github.com/amerhwitat/test/actions/runs/41182742327/artifacts/13034594842).
-- [Browser extensions](https://github.com/amerhwitat/test/actions/runs/41182742327/artifacts/13034944067).
-- [Native chat clients](https://github.com/amerhwitat/test/actions/runs/41182742327/artifacts/13035303821).
-- [CycloneDX SBOM](https://github.com/amerhwitat/test/actions/runs/41182742208/artifacts/13034609652).
-- [Gitleaks SARIF report](https://github.com/amerhwitat/test/actions/runs/41182742208/artifacts/13035767059).
-
-These are pull-request CI preview artifacts, not signed production release assets. They are not evidence of physical-device acceptance, production deployment, signing/notarization, or independent security review.
+The Electron packages are temporary unsigned CI previews retained for 90 days, not permanent signed releases. The native C++ packages are also unsigned previews. No Authenticode signing, Apple notarization, production deployment, physical two-device acceptance or independent security review is claimed.
 
 # VoiceConnect release-gate status
 
-Last updated: 2026-10-31
+Last updated: 2026-12-04
 Release status: **BLOCKED — preview only; not production-certified**
 
 This file records verified evidence, not intended behavior. Source changes, queued jobs, simulated tests, container builds, and generated packages do not count as physical-device or production acceptance.
@@ -99,7 +90,7 @@ No independent review, penetration test or cryptographic certification is claime
 
 ## Explicit functional limitations
 
-- Discovery is room-scoped; no global Kademlia/libp2p DHT or global peer lookup service is implemented.
+- A single-server opt-in peer directory can search saved profiles by nickname/GUID while the user is in an invited room. IPs are returned only when the peer separately enabled address sharing; revoking save consent removes the directory record. There is no federated Kademlia/libp2p DHT, cross-server search or public room directory.
 - TURN TLS on port 443 is not part of the current deployment template; the template uses TURN UDP/TCP on 3478 plus a configured UDP relay range.
 - Java/Python/C++ companion clients are chat clients, not native WebRTC media clients.
 - File transfers do not support resume after disconnect, offline inbox, folder transfer or malware scanning.
