@@ -42,6 +42,16 @@ test("studio navigation supports keyboard focus and reduced-motion preferences",
   assert.ok(css.includes("prefers-reduced-motion:reduce"));
 });
 
+test("desktop workspace follows the dark cyan reference layout", () => {
+  const css = fs.readFileSync(path.join(root, "styles.css"), "utf8");
+  assert.ok(css.includes("@media (min-width: 1240px)"));
+  assert.ok(css.includes("grid-template-columns: 230px"));
+  assert.ok(css.includes("#profileWorkspace { grid-column: 1"));
+  assert.ok(css.includes("#chatWorkspace { grid-column: 3"));
+  assert.ok(css.includes("#networkWorkspace { grid-column: 4"));
+  assert.ok(css.includes("flex-direction: column"));
+});
+
 test("signaling and room media have bounded reconnect and ICE restart recovery", () => {
   const app = fs.readFileSync(path.join(root, "app.js"), "utf8");
   const server = fs.readFileSync(path.join(root, "server.js"), "utf8");
