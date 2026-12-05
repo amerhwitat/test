@@ -41,3 +41,26 @@ test("studio navigation supports keyboard focus and reduced-motion preferences",
   assert.ok(css.includes(".studio-nav a:focus-visible"));
   assert.ok(css.includes("prefers-reduced-motion:reduce"));
 });
+
+test("signaling and room media have bounded reconnect and ICE restart recovery", () => {
+  const app = fs.readFileSync(path.join(root, "app.js"), "utf8");
+  const server = fs.readFileSync(path.join(root, "server.js"), "utf8");
+  assert.ok(app.includes("scheduleSignalingReconnect"));
+  assert.ok(app.includes("reconnectAttempts"));
+  assert.ok(app.includes("createOffer({ iceRestart: true })"));
+  assert.ok(app.includes("pc.getStats()"));
+  assert.ok(server.includes("HEARTBEAT_INTERVAL_MS"));
+  assert.ok(server.includes("ws.ping()"));
+  assert.ok(server.includes("MAX_SOCKET_BUFFER_BYTES"));
+});
+
+test("peer directory search is handled by the server and federation is opt-in", () => {
+  const app = fs.readFileSync(path.join(root, "app.js"), "utf8");
+  const server = fs.readFileSync(path.join(root, "server.js"), "utf8");
+  const federation = fs.readFileSync(path.join(root, "discovery", "federation.js"), "utf8");
+  assert.ok(app.includes('send({type:"directory-search",query})'));
+  assert.ok(server.includes('msg.type === "directory-search"'));
+  assert.ok(server.includes('requestUrl.pathname === "/api/federation/peers"'));
+  assert.ok(federation.includes('url.protocol !== "https:"'));
+  assert.ok(federation.includes('Authorization: "Bearer " + token'));
+});
