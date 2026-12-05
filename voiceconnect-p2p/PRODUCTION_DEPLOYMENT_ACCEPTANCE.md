@@ -10,6 +10,8 @@
 - Use a dedicated least-privilege deployment account and a pinned SSH host key. Restrict inbound SSH to the deployment runner strategy where practical.
 - Generate unique random secrets of at least 32 characters. Never reuse the sample values in CI or documentation.
 - Set DNS A/AAAA records to the host and ensure ports 80/tcp, 443/tcp, 443/udp, 3478/tcp+udp and relay UDP 49160–49200 are correctly routed and firewalled.
+- For multi-hub discovery, configure the same independent 32+ character `VOICECONNECT_FEDERATION_TOKEN` on every trusted hub and set each hub's `VOICECONNECT_FEDERATION_HUBS` to the other hubs' HTTPS origins. Do not reuse the invitation, admin or TURN secret. The federation token is server-to-server only.
+- Federation is directory search, not room/signaling federation: a peer discovered on another hub must join a room on the same signaling server before room calls can be negotiated.
 - Confirm the host has supported Docker Engine and Docker Compose, adequate disk capacity, backups for persistent volumes and an incident/rollback owner.
 
 ## Deployment
