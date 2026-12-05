@@ -18,6 +18,8 @@ const rateAllowed = createRateLimiter({ maxKeys: 10000, cleanupEvery: 256 });
 const MAX_ACTIVE_ROOMS = 256;
 const MAX_ACTIVE_WEBSOCKETS = 1000;
 const production = process.env.NODE_ENV === "production";
+const HEARTBEAT_INTERVAL_MS = 25000;
+const MAX_SOCKET_BUFFER_BYTES = 512 * 1024;
 
 // Browser module scripts send Origin even for same-origin assets. Keep the
 // configured production allowlist, while allowing the exact local origin for
@@ -149,6 +151,14 @@ const server = http.createServer(async (req, res) => {
   }
 });
 const wss = new WebSocketServer({ noServer: true, maxPayload: 256 * 1024 });
+const heartbeatTimer = setInterval(() => {
+  for (const ws of wss.clients) {
+    if (ws.isAlive === false) { ws.terminate(); continue; }
+    ws.isAlive = false;
+    try { ws.ping(); } catch { ws.terminate(); }
+  }
+}, HEARTBEAT_INTERVAL_MS);
+heartbeatTimer.unref?.();
 server.on("upgrade", (req, socket, head) => {
   const origin = req.headers.origin, ip = observedIp(req);
   if ((production && !origin) || !isAllowedRequestOrigin(req, origin)) { socket.write("HTTP/1.1 403 Forbidden\r\n\r\n"); socket.destroy(); return; }
@@ -156,7 +166,15 @@ server.on("upgrade", (req, socket, head) => {
   if (new URL(req.url, "http://localhost").pathname !== "/signal") { socket.destroy(); return; }
   wss.handleUpgrade(req, socket, head, ws => wss.emit("connection", ws, req));
 });
-function send(ws, message) { if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(message)); }
+function send(ws, message) {
+  if (ws.readyState !== WebSocket.OPEN) return false;
+  if (ws.bufferedAmount > MAX_SOCKET_BUFFER_BYTES) {
+    ws.close(1013, "Signaling consumer is too slow");
+    return false;
+  }
+  try { ws.send(JSON.stringify(message)); return true; }
+  catch { return false; }
+}
 export function sanitizePersistedPeer(peer) {
   if (!peer || typeof peer !== "object" || Array.isArray(peer)) return null;
   const { observedIp, ...privacySafePeer } = peer;
@@ -211,6 +229,8 @@ function leave(ws) {
 }
 wss.on("connection", (ws, req) => {
   ws.id = randomUUID();
+  ws.isAlive = true;
+  ws.on("pong", () => { ws.isAlive = true; });
   ws.room = null;
   ws.ip = observedIp(req);
   ws.profile = { userGuid: ws.id, nickname: "Guest", avatar: "" };
@@ -271,6 +291,14 @@ wss.on("connection", (ws, req) => {
       send(ws, { type: "peer-exchange", peers });
       return;
     }
+    if (msg.type === "directory-search" && ws.room) {
+      if (!rateAllowed("directory:" + ws.id, 10, 60000)) return send(ws, { type: "error", message: "Directory search rate limit exceeded" });
+      const query = typeof msg.query === "string" ? msg.query.trim().slice(0, 64) : "";
+      if (query.length < 3) return send(ws, { type: "directory-results", query, peers: [], reason: "Enter at least three characters." });
+      const peers = searchRegistryPeers(registry.peers, query, 25);
+      send(ws, { type: "directory-results", query, peers, serverScoped: true });
+      return;
+    }
     if (msg.type === "chat" && ws.room) {
       if (!rateAllowed("chat:" + ws.id, 20, 10000)) return send(ws, { type: "error", message: "Chat rate limit exceeded" });
       const encrypted = msg.encrypted === true;
@@ -288,9 +316,17 @@ wss.on("connection", (ws, req) => {
       if (!rateAllowed("signal:" + ws.id, 120, 10000)) return send(ws, { type: "error", message: "Signaling rate limit exceeded" });
       const target = rooms.get(ws.room)?.get(String(msg.to || ""));
       if (!target) return send(ws, { type: "error", message: "Peer is no longer in this room" });
-      const payload = JSON.stringify(msg.payload ?? {});
+      const value = msg.payload;
+      if (!value || typeof value !== "object" || Array.isArray(value)) return send(ws, { type: "error", message: "Invalid signaling payload" });
+      const hasDescription = value.description && ["offer", "answer"].includes(value.description.type) && typeof value.description.sdp === "string" && value.description.sdp.length <= 32768;
+      const hasCandidate = value.candidate && typeof value.candidate.candidate === "string" && value.candidate.candidate.length <= 4096;
+      if (!hasDescription && !hasCandidate) return send(ws, { type: "error", message: "Unsupported signaling payload" });
+      const payload = JSON.stringify(value);
       if (payload.length > 48 * 1024) return send(ws, { type: "error", message: "Signaling message too large" });
-      send(target, { type: "signal", from: ws.id, payload: JSON.parse(payload) });
+      if (!send(target, { type: "signal", from: ws.id, payload: JSON.parse(payload) })) {
+        return send(ws, { type: "error", message: "Peer signaling queue is unavailable; retry after reconnecting." });
+      }
+      send(ws, { type: "signal-accepted", to: target.id });
     }
     if (msg.type === "leave") leave(ws);
   });
