@@ -12,10 +12,25 @@ export async function waitForIceGathering(pc, { timeoutMs = 45000, candidateGrac
     const sdp = pc.localDescription?.sdp || "";
     return (sdp.match(/^a=candidate:/gm) || []).length;
   };
-  const noCandidatesError = () => new Error(
-    "ICE could not gather any usable network candidates. Check internet access and UDP/firewall/VPN settings, " +
-    "select “Best available” instead of relay-only unless TURN is configured, or configure a reachable TURN/TLS server."
-  );
+  const iceErrors = [];
+  const safeServerLabel = value => {
+    const match = String(value || "").trim().match(/^(stuns?|turns?):([^?\\s]+)/i);
+    if (!match) return "configured ICE server";
+    // Never echo URI query parameters or user-info; TURN URLs may carry sensitive data.
+    return (match[1].toLowerCase() + ":" + match[2].replace(/\\/\\/[^/@]+@/, "//[redacted]@")).slice(0, 120);
+  };
+  const noCandidatesError = () => {
+    const details = iceErrors.length
+      ? " ICE server errors: " + iceErrors.slice(0, 4).map(item =>
+          "[" + item.code + "] " + item.server + (item.text ? " — " + item.text : "")
+        ).join("; ") + "."
+      : " No ICE server error event was reported by the browser.";
+    return new Error(
+      "ICE could not gather any usable network candidates. Check internet/DNS access, UDP egress, firewall/VPN rules, " +
+      "and whether the configured STUN/TURN host and port are reachable. Unless TURN is configured, select “Best available” " +
+      "instead of relay-only. Configure a reachable TURN/TLS server when direct UDP is blocked." + details
+    );
+  };
   if (pc.iceGatheringState === "complete") {
     const candidateCount = candidatesInSdp();
     if (!candidateCount) throw noCandidatesError();
@@ -30,6 +45,7 @@ export async function waitForIceGathering(pc, { timeoutMs = 45000, candidateGrac
       clearTimeout(timer);
       if (partialTimer !== null) clearTimeout(partialTimer);
       pc.removeEventListener("icecandidate", onCandidate);
+      pc.removeEventListener("icecandidateerror", onCandidateError);
       pc.removeEventListener("icegatheringstatechange", onStateChange);
     };
     const finish = result => {
@@ -55,6 +71,14 @@ export async function waitForIceGathering(pc, { timeoutMs = 45000, candidateGrac
       // Later candidates continue to trickle into the refreshed SDP output.
       schedulePartialResult();
     };
+    const onCandidateError = event => {
+      if (iceErrors.length >= 8) return;
+      iceErrors.push({
+        code: Number.isFinite(event.errorCode) ? event.errorCode : "unknown",
+        server: safeServerLabel(event.url),
+        text: String(event.errorText || "").replace(/[\\r\\n\\t]+/g, " ").slice(0, 160)
+      });
+    };
     const onStateChange = () => {
       if (pc.iceGatheringState === "complete") {
         const candidateCount = Math.max(eventCandidateCount, candidatesInSdp());
@@ -79,6 +103,7 @@ export async function waitForIceGathering(pc, { timeoutMs = 45000, candidateGrac
     }, timeoutMs);
 
     pc.addEventListener("icecandidate", onCandidate);
+    pc.addEventListener("icecandidateerror", onCandidateError);
     pc.addEventListener("icegatheringstatechange", onStateChange);
     // Existing SDP candidates can predate listener registration (for example,
     // when the caller creates an offer before invoking this helper).
