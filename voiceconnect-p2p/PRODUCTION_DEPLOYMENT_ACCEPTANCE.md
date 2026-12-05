@@ -9,7 +9,7 @@
 - Configure Actions variables: `VOICECONNECT_DOMAIN`, `VOICECONNECT_ACME_EMAIL`, `VOICECONNECT_TURN_EXTERNAL_IP`.
 - Use a dedicated least-privilege deployment account and a pinned SSH host key. Restrict inbound SSH to the deployment runner strategy where practical.
 - Generate unique random secrets of at least 32 characters. Never reuse the sample values in CI or documentation.
-- Set DNS A/AAAA records to the host and ensure ports 80/tcp, 443/tcp, 443/udp, 3478/tcp+udp and relay UDP 49160–49200 are correctly routed and firewalled.
+- Set DNS A/AAAA records to the host and ensure ports 80/tcp, 443/tcp, 443/udp, 3478/tcp+udp and relay UDP 49160–49200 are correctly routed and firewalled. For TURN/TLS, provision a publicly trusted certificate and use the optional `docker-compose.turn-tls.yml` override; see [TURN_TLS_SETUP.md](TURN_TLS_SETUP.md).
 - For multi-hub discovery, configure the same independent 32+ character `VOICECONNECT_FEDERATION_TOKEN` on every trusted hub and set each hub's `VOICECONNECT_FEDERATION_HUBS` to the other hubs' HTTPS origins. Do not reuse the invitation, admin or TURN secret. The federation token is server-to-server only.
 - Federation is directory search, not room/signaling federation: a peer discovered on another hub must join a room on the same signaling server before room calls can be negotiated.
 - Confirm the host has supported Docker Engine and Docker Compose, adequate disk capacity, backups for persistent volumes and an incident/rollback owner.
@@ -28,7 +28,7 @@
 - Verify an authorized admin can issue a short-lived invitation; verify unauthorized callers cannot.
 - Verify WSS `/signal` connection, origin rejection, invitation enforcement, WebSocket ping/pong liveness, and client reconnect after an interrupted signaling connection.
 - Verify authenticated federation API access from each configured hub; verify untrusted hubs and short/incorrect federation tokens are rejected; verify opted-out records and unshared IP addresses never cross hub boundaries.
-- Verify TURN UDP and TCP allocations using authenticated clients from a second network, then verify actual WebRTC relay candidate selection. Force relay-only ICE in a test client and confirm the selected candidate pair is `relay` on both ends.
+- Verify TURN UDP and TCP allocations using authenticated clients from a second network, then verify actual WebRTC relay candidate selection. If the TLS override is enabled, also verify TLS/TCP 5349 certificate validation and allocations. Force relay-only ICE in a test client and confirm the selected candidate pair is `relay` on both ends.
 - Verify coturn relay port range is reachable, firewall rules are narrow, and no unintended container ports are exposed.
 - Verify restart recovery, persistent volume ownership, log rotation, monitoring, backup and restore.
 - Record commit SHA, image digest, domain, UTC test time, sanitized logs and tester sign-off.
