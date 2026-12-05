@@ -39,3 +39,21 @@ test("invalid or short TURN secrets fail closed while STUN remains available", (
   }, { now: 1_800_000_000_000, makeId: () => "unused" });
   assert.equal(invalidUrl.turnConfigured, false);
 });
+
+test("default ICE configuration includes independent public STUN endpoints", () => {
+  const config = buildIceServerConfig({}, { now: 1_800_000_000_000, makeId: () => "unused" });
+  assert.deepEqual(config.iceServers.slice(0, 2), [
+    { urls: "stun:stun.l.google.com:19302" },
+    { urls: "stun:stun.cloudflare.com:3478" }
+  ]);
+});
+
+test("configured STUN endpoints are parsed and invalid entries are ignored", () => {
+  const config = buildIceServerConfig({
+    STUN_URL: "stun:stun.example.test:3478,https://not-stun.example,stuns:secure.example.test:5349"
+  });
+  assert.deepEqual(config.iceServers, [
+    { urls: "stun:stun.example.test:3478" },
+    { urls: "stuns:secure.example.test:5349" }
+  ]);
+});
