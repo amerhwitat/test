@@ -87,3 +87,13 @@ test("desktop deep link protocol is registered", async () => {
   assert.ok(source.includes('setAsDefaultProtocolClient("voiceconnect-p2p")'));
   assert.ok(source.includes('new URL(url).protocol !== "voiceconnect-p2p:"'));
 });
+
+
+test("Arabic and English chat content uses automatic text direction", () => {
+  const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
+  const app = fs.readFileSync(path.join(root, "app.js"), "utf8");
+  assert.match(html, /id="chatInput"[^>]*dir="auto"/);
+  assert.match(html, /id="nickname"[^>]*dir="auto"/);
+  assert.ok(app.includes('body.dir="auto"'));
+  assert.ok(app.includes('who.dir="auto"'));
+});
