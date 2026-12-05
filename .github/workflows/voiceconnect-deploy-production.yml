@@ -29,6 +29,8 @@ jobs:
           TURN_SHARED_SECRET: ${{ secrets.VOICECONNECT_TURN_SHARED_SECRET }}
           AUTH_SECRET: ${{ secrets.VOICECONNECT_AUTH_SECRET }}
           ADMIN_SECRET: ${{ secrets.VOICECONNECT_ADMIN_SECRET }}
+          FEDERATION_HUBS: ${{ vars.VOICECONNECT_FEDERATION_HUBS }}
+          FEDERATION_TOKEN: ${{ secrets.VOICECONNECT_FEDERATION_TOKEN }}
         run: |
           set -eu
           for name in SERVER_HOST SERVER_USER SSH_KEY KNOWN_HOSTS DOMAIN ACME_EMAIL TURN_EXTERNAL_IP TURN_SHARED_SECRET AUTH_SECRET ADMIN_SECRET; do
@@ -38,6 +40,7 @@ jobs:
           test "${#TURN_SHARED_SECRET}" -ge 32
           test "${#AUTH_SECRET}" -ge 32
           test "${#ADMIN_SECRET}" -ge 32
+          if [ -n "$FEDERATION_HUBS" ]; then test "${#FEDERATION_TOKEN}" -ge 32; fi
           case "$DOMAIN" in *[!A-Za-z0-9.-]*) exit 2;; esac
       - name: Configure SSH
         env:
@@ -56,6 +59,10 @@ jobs:
           TURN_SHARED_SECRET: ${{ secrets.VOICECONNECT_TURN_SHARED_SECRET }}
           AUTH_SECRET: ${{ secrets.VOICECONNECT_AUTH_SECRET }}
           ADMIN_SECRET: ${{ secrets.VOICECONNECT_ADMIN_SECRET }}
+          FEDERATION_HUBS: ${{ vars.VOICECONNECT_FEDERATION_HUBS }}
+          FEDERATION_TOKEN: ${{ secrets.VOICECONNECT_FEDERATION_TOKEN }}
+          TURN_URL_OVERRIDE: ${{ vars.VOICECONNECT_TURN_URL }}
+          STUN_URL_OVERRIDE: ${{ vars.VOICECONNECT_STUN_URL }}
         run: |
           set -eu
           umask 077
@@ -68,8 +75,18 @@ jobs:
             printf 'TURN_SHARED_SECRET=%s\n' "$TURN_SHARED_SECRET"
             printf 'VOICECONNECT_AUTH_SECRET=%s\n' "$AUTH_SECRET"
             printf 'VOICECONNECT_ADMIN_SECRET=%s\n' "$ADMIN_SECRET"
-            printf 'TURN_URL=turn:%s:3478?transport=udp,turn:%s:3478?transport=tcp\n' "$DOMAIN" "$DOMAIN"
-            printf 'STUN_URL=stun:%s:3478\n' "$DOMAIN"
+            printf 'VOICECONNECT_FEDERATION_HUBS=%s\n' "$FEDERATION_HUBS"
+            printf 'VOICECONNECT_FEDERATION_TOKEN=%s\n' "$FEDERATION_TOKEN"
+            if [ -n "$TURN_URL_OVERRIDE" ]; then
+              printf 'TURN_URL=%s\n' "$TURN_URL_OVERRIDE"
+            else
+              printf 'TURN_URL=turn:%s:3478?transport=udp,turn:%s:3478?transport=tcp\n' "$DOMAIN" "$DOMAIN"
+            fi
+            if [ -n "$STUN_URL_OVERRIDE" ]; then
+              printf 'STUN_URL=%s\n' "$STUN_URL_OVERRIDE"
+            else
+              printf 'STUN_URL=stun:%s:3478\n' "$DOMAIN"
+            fi
           } > .env.production
       - name: Transfer and deploy
         env:
