@@ -12,6 +12,8 @@ Independent browser and desktop voice/video application inspired by the user exp
 - Electron desktop shell and packaging scripts for Windows, Linux and macOS.
 - Optional HTTP(S) proxy for Electron's signaling/web requests via `HTTPS_PROXY` / `HTTP_PROXY`.
 
+For restrictive firewalls, use a reachable TURN/TLS endpoint. The optional [coturn TLS deployment profile](TURN_TLS_SETUP.md) exposes TCP 5349; port 443 requires a separate listener or TURN provider because Caddy already owns HTTPS 443. See the [production acceptance checklist](PRODUCTION_DEPLOYMENT_ACCEPTANCE.md) before claiming reliability.
+
 ## Automatic peer discovery and IP handling
 
 Room discovery is automatic for participants who join the same invited room. A connected room member can also search the local opt-in directory by nickname or GUID. Operators may configure a bounded federation of trusted HTTPS directory hubs using `VOICECONNECT_FEDERATION_HUBS` and a shared server-only `VOICECONNECT_FEDERATION_TOKEN` (32+ random characters). Search queries are sent only to those configured hubs; results are deduplicated by user GUID and limited to 50. Each hub returns only profiles whose owners opted into directory saving. An observed IP is returned only when that owner separately enabled address sharing. The federation is a trusted-server directory overlay, not a Kademlia/libp2p DHT or universal Internet directory. It does not scan arbitrary IP ranges, probe ports, or discover devices that have not opted in. Directory discovery alone does not bridge room signaling between hubs: both users must join a room on the same signaling service or use the direct offer/answer flow.
