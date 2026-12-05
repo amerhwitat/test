@@ -14,6 +14,7 @@ const startMediaBtn = $("startMediaBtn"), muteBtn = $("muteBtn"), cameraBtn = $(
 const localVideo = $("localVideo"), peersNode = $("peers"), shareScreenBtn = $("shareScreenBtn");
 const peerConnections = new Map(), peerProfiles = new Map(), pendingCandidates = new Map();
 let socket = null, myId = null, roomName = null, localStream = null, screenStream = null, avatarData = "";
+let reconnectTarget = null, reconnectTimer = null, reconnectAttempts = 0, manualLeave = false;
 import { readStoredJson } from "./storage.js";
 const savedProfile = readStoredJson(localStorage, "vc-profile", {});
 const inviteParams = new URLSearchParams(location.search);
@@ -198,9 +199,50 @@ function updatePeerCard(id, data) {
   }
   const item=peerConnections.get(id); if(item){ item.label.textContent=(data.nickname || "Peer") + " · " + (data.userGuid || id).slice(0,8) + (knownPeers.has(data.userGuid) ? " · Known" : "") + (data.addressShared && data.observedIp ? " · " + data.observedIp : ""); item.avatar.src=safeAvatarSrc(data.avatar); item.remember.disabled=!data.addressShared; }
 }
+async function recoverPeerConnection(id, record) {
+  const pc = record.pc;
+  if (!peerConnections.has(id) || pc.connectionState === "closed" || manualLeave) return;
+  // A stable tie-breaker makes only one side initiate ICE restarts, avoiding
+  // simultaneous restart offers and offer glare.
+  if (myId && myId.localeCompare(id) > 0) {
+    record.state.textContent = "WebRTC · waiting for peer ICE restart";
+    return;
+  }
+  if (record.restartTimer || record.restartInProgress) return;
+  if (record.restartAttempts >= 3) {
+    record.state.textContent = "WebRTC · failed; rejoin the room to retry";
+    return;
+  }
+  const delays = [500, 1800, 5000];
+  const delay = delays[record.restartAttempts] ?? 5000;
+  record.restartTimer = setTimeout(async () => {
+    record.restartTimer = null;
+    if (!peerConnections.has(id) || pc.connectionState === "closed") return;
+    if (pc.signalingState !== "stable") {
+      if (record.restartAttempts < 3) recoverPeerConnection(id, record);
+      return;
+    }
+    record.restartInProgress = true;
+    record.restartAttempts += 1;
+    try {
+      pc.restartIce?.();
+      const offer = await pc.createOffer({ iceRestart: true });
+      await pc.setLocalDescription(offer);
+      signal(id, { description: pc.localDescription });
+      record.state.textContent = "WebRTC · recovering ICE (" + record.restartAttempts + "/3)";
+    } catch (error) {
+      console.warn("ICE restart failed", id, error);
+      record.state.textContent = "WebRTC · ICE restart failed";
+      if (record.restartAttempts < 3) recoverPeerConnection(id, record);
+    } finally {
+      record.restartInProgress = false;
+    }
+  }, delay);
+}
 async function createPeer(id, initiator, data = {}) {
   if(peerConnections.has(id)) return peerConnections.get(id).pc;
-  const ui=makePeerCard(id,data), pc=new RTCPeerConnection(rtcConfig), record={pc,...ui,fileChannel:null};
+  const ui=makePeerCard(id,data), pc=new RTCPeerConnection(rtcConfig);
+  const record={pc,...ui,fileChannel:null,restartAttempts:0,restartTimer:null,disconnectTimer:null,restartInProgress:false};
   peerConnections.set(id,record);
   pc.ondatachannel=event=>{if(event.channel.label==="voiceconnect-files"){record.fileChannel=event.channel;attachFileChannel(event.channel,id,data.nickname||"Room peer");}};
   if(initiator){record.fileChannel=pc.createDataChannel("voiceconnect-files");attachFileChannel(record.fileChannel,id,data.nickname||"Room peer");}
@@ -208,13 +250,37 @@ async function createPeer(id, initiator, data = {}) {
   if(screenStream) for(const track of screenStream.getVideoTracks()) pc.addTrack(track,screenStream);
   pc.ontrack=(event)=>{record.video.srcObject=event.streams[0];};
   pc.onicecandidate=(event)=>{if(event.candidate)signal(id,{candidate:event.candidate});};
-  pc.onconnectionstatechange=()=>{record.state.textContent="WebRTC · "+pc.connectionState;if(["failed","closed"].includes(pc.connectionState))removePeer(id);};
+  pc.onconnectionstatechange=()=>{
+    const state=pc.connectionState;
+    record.state.textContent="WebRTC · "+state;
+    if(state==="connected"){
+      clearTimeout(record.disconnectTimer);clearTimeout(record.restartTimer);
+      record.disconnectTimer=null;record.restartTimer=null;record.restartAttempts=0;
+      pc.getStats().then(stats=>{
+        const pair=[...stats.values()].find(item=>item.type==="candidate-pair"&&item.state==="succeeded"&&(item.selected||item.nominated));
+        if(!pair)return;
+        const local=stats.get(pair.localCandidateId),remote=stats.get(pair.remoteCandidateId);
+        const route=[local?.candidateType,remote?.candidateType].filter(Boolean).join(" ↔ ");
+        record.state.textContent="WebRTC · connected"+(route?" · "+route:"");
+      }).catch(()=>{});
+    }else if(state==="disconnected"){
+      clearTimeout(record.disconnectTimer);
+      record.disconnectTimer=setTimeout(()=>{if(pc.connectionState==="disconnected")recoverPeerConnection(id,record);},5000);
+    }else if(state==="failed"){
+      clearTimeout(record.disconnectTimer);recoverPeerConnection(id,record);
+    }else if(state==="closed"){
+      removePeer(id);
+    }
+  };
+  pc.oniceconnectionstatechange=()=>{
+    if(pc.iceConnectionState==="failed")recoverPeerConnection(id,record);
+  };
   pc.onicecandidateerror=(event)=>console.warn("ICE candidate error",event.errorText);
   updatePeerCount();
   if(initiator){const offer=await pc.createOffer();await pc.setLocalDescription(offer);signal(id,{description:pc.localDescription});}
   return pc;
 }
-function removePeer(id){const item=peerConnections.get(id);if(!item)return;item.pc.close();item.card.remove();peerConnections.delete(id);pendingCandidates.delete(id);updatePeerCount();}
+function removePeer(id){const item=peerConnections.get(id);if(!item)return;clearTimeout(item.restartTimer);clearTimeout(item.disconnectTimer);item.pc.close();item.card.remove();peerConnections.delete(id);pendingCandidates.delete(id);updatePeerCount();}
 function updatePeerCount(){const n=peerConnections.size;$("peerCount").textContent=n+(n===1?" peer":" peers");if(!n)peersNode.innerHTML='<div class="empty panel">No remote peers discovered yet.</div>';}
 async function handleSignal(from,payload){
   const pc=await createPeer(from,false,peerProfiles.get(from)||{});
@@ -486,23 +552,46 @@ $("directCreateAnswer").addEventListener("click",()=>createDirectAnswer().catch(
 $("directApplyAnswer").addEventListener("click",()=>applyDirectAnswer().catch(e=>directStatus(e.message)));
 $("directReset").addEventListener("click",resetDirectConnection);
 $("directCopyOutput").addEventListener("click",async()=>{if(!$("directSignalOutput").value)return;try{await navigator.clipboard.writeText($("directSignalOutput").value);directStatus("Connection text copied.");}catch{directStatus("Clipboard unavailable; select and copy the text manually.");}});
+function scheduleSignalingReconnect() {
+  if (manualLeave || !reconnectTarget || reconnectTimer) return;
+  const delays = [1000, 2000, 4000, 8000, 15000, 30000];
+  const delay = delays[Math.min(reconnectAttempts, delays.length - 1)];
+  reconnectAttempts += 1;
+  status("Signaling interrupted · reconnecting in " + Math.ceil(delay / 1000) + "s");
+  reconnectTimer = setTimeout(async () => {
+    reconnectTimer = null;
+    try {
+      await connectSignaling();
+      reconnectAttempts = 0;
+      status("Reconnected · discovering peers", true);
+    } catch (error) {
+      console.warn("Signaling reconnect failed", error);
+      scheduleSignalingReconnect();
+    }
+  }, delay);
+}
 async function connectSignaling(){
   try {
     const response = await fetch("/api/ice-servers", { cache: "no-store" });
     if (response.ok) {
       const config = await response.json();
-      rtcConfig = { iceServers: config.iceServers || defaultIceServers };
+      if (Array.isArray(config.iceServers) && config.iceServers.length) rtcConfig = { iceServers: config.iceServers };
     }
   } catch (err) { console.warn("Could not load server ICE configuration", err); }
   return new Promise((resolve,reject)=>{
   const scheme=location.protocol==="https:"?"wss:":"ws:";
-  socket=new WebSocket(scheme+"//"+location.host+"/signal");
-  const timeout=setTimeout(()=>reject(new Error("Signaling server timed out")),10000);
-  socket.onmessage=async(event)=>{
-    const msg=JSON.parse(event.data);
+  const activeSocket=new WebSocket(scheme+"//"+location.host+"/signal");
+  socket=activeSocket;
+  const timeout=setTimeout(()=>{reject(new Error("Signaling server timed out"));activeSocket.close();},10000);
+  activeSocket.onmessage=async(event)=>{
+    let msg;
+    try { msg=JSON.parse(event.data); }
+    catch { console.warn("Ignoring malformed signaling message"); return; }
     if(msg.type==="welcome")myId=msg.peerId;
     if(msg.type==="joined"){
-      clearTimeout(timeout);roomName=msg.room;status("Discovering peers · "+roomName,true);joinBtn.disabled=true;leaveBtn.disabled=false;roomInput.disabled=true;shareScreenBtn.disabled=!localStream;$("saveProfileBtn").disabled=false;$("directorySearchBtn").disabled=false;
+      clearTimeout(timeout);roomName=msg.room;
+      reconnectTarget={room:msg.room,inviteToken:$("inviteToken").value.trim(),everJoined:true};
+      reconnectAttempts=0;status("Discovering peers · "+roomName,true);joinBtn.disabled=true;leaveBtn.disabled=false;roomInput.disabled=true;shareScreenBtn.disabled=!localStream;$("saveProfileBtn").disabled=false;$("directorySearchBtn").disabled=false;
       for(const p of msg.peers){peerProfiles.set(p.peerId,p);await createPeer(p.peerId,true,p);}sendProfile();resolve();
     }
     if(msg.type==="peer-joined"){peerProfiles.set(msg.peer.peerId,msg.peer);status("Peer discovered · "+msg.peer.nickname,true);await createPeer(msg.peer.peerId,false,msg.peer);}
@@ -515,9 +604,18 @@ async function connectSignaling(){
     if(msg.type==="profile-saved")$("profileStatus").textContent=msg.saved?"Profile saved to this host opt-in directory. IP is retained only if address sharing is enabled.":"Profile active for this session; server-side directory persistence is off.";
     if(msg.type==="error")status(msg.message);
   };
-  socket.onerror=()=>{clearTimeout(timeout);reject(new Error("Could not connect to signaling service"));};
-  socket.onclose=()=>{if(roomName)cleanupRoom();};
-  socket.onopen=()=>send({type:"join",room:roomInput.value.trim(),inviteToken:$("inviteToken").value.trim()});
+  activeSocket.onerror=()=>{clearTimeout(timeout);reject(new Error("Could not connect to signaling service"));};
+  activeSocket.onclose=()=>{
+    clearTimeout(timeout);
+    if(socket===activeSocket)socket=null;
+    if(reconnectTarget?.everJoined&&!manualLeave){
+      const target={...reconnectTarget};cleanupRoom();
+      reconnectTarget=target;roomInput.value=target.room;$("inviteToken").value=target.inviteToken||"";
+      joinBtn.disabled=true;leaveBtn.disabled=false;roomInput.disabled=true;
+      scheduleSignalingReconnect();
+    }else if(roomName)cleanupRoom();
+  };
+  activeSocket.onopen=()=>send({type:"join",room:reconnectTarget?.room||roomInput.value.trim(),inviteToken:reconnectTarget?.inviteToken??$("inviteToken").value.trim()});
 });}
 async function startMedia(){
   if(!navigator.mediaDevices?.getUserMedia)throw new Error("Camera/microphone requires HTTPS or localhost.");
@@ -604,8 +702,8 @@ shareScreenBtn.addEventListener("click", async () => {
 });
 
 function cleanupRoom(){for(const id of[...peerConnections.keys()])removePeer(id);peerProfiles.clear();if(screenStream){screenStream.getTracks().forEach(t=>t.stop());screenStream=null;}if(window.voiceConnectDesktop?.revokeMediaConsent)window.voiceConnectDesktop.revokeMediaConsent("screen").catch(error=>console.warn("Could not revoke screen-share consent",error)); $("localScreenPreview").srcObject=null;$("localScreenPreview").hidden=true;shareScreenBtn.disabled=true;shareScreenBtn.textContent="Share screen";roomName=null;joinBtn.disabled=false;leaveBtn.disabled=true;roomInput.disabled=false;$("saveProfileBtn").disabled=true;$("directorySearchBtn").disabled=true;$("directoryResults").replaceChildren(Object.assign(document.createElement("p"),{className:"hint",textContent:"Join a room to search the opt-in directory."}));status("Offline");updatePeerCount();}
-function leaveRoom(){if(screenStream)stopScreenShare();send({type:"leave"});socket?.close();socket=null;cleanupRoom();}
-joinBtn.addEventListener("click",async()=>{try{joinBtn.disabled=true;status("Connecting…");await connectSignaling();}catch(err){status(err.message);joinBtn.disabled=false;socket?.close();socket=null;}});
+function leaveRoom(){manualLeave=true;clearTimeout(reconnectTimer);reconnectTimer=null;reconnectTarget=null;reconnectAttempts=0;if(screenStream)stopScreenShare();send({type:"leave"});socket?.close();socket=null;cleanupRoom();}
+joinBtn.addEventListener("click",async()=>{try{manualLeave=false;reconnectAttempts=0;reconnectTarget={room:roomInput.value.trim(),inviteToken:$("inviteToken").value.trim(),everJoined:false};joinBtn.disabled=true;status("Connecting…");await connectSignaling();}catch(err){status(err.message);if(!reconnectTarget?.everJoined)reconnectTarget=null;joinBtn.disabled=false;socket?.close();socket=null;}});
 leaveBtn.addEventListener("click",leaveRoom);
 startMediaBtn.addEventListener("click",async()=>{try{await startMedia();}catch(err){status(err.message);}});
 muteBtn.addEventListener("click",()=>{muted=!muted;localStream?.getAudioTracks().forEach(t=>t.enabled=!muted);muteBtn.textContent=muted?"Unmute mic":"Mute mic";});
