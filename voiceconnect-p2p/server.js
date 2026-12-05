@@ -49,7 +49,7 @@ export function isAllowedRequestOrigin(req, origin, options = {}) {
 }
 if (production && authSecret.length < 32) throw new Error("Production requires VOICECONNECT_AUTH_SECRET (32+ chars).");
 if (production && allowedOrigins.size === 0) throw new Error("Production requires ALLOWED_ORIGINS.");
-if (production && (!process.env.TURN_URL || !process.env.TURN_SHARED_SECRET)) throw new Error("Production requires TURN_URL and TURN_SHARED_SECRET.");
+if (production && (!process.env.TURN_URL || !process.env.TURN_SHARED_SECRET || process.env.TURN_SHARED_SECRET.length < 32)) throw new Error("Production requires TURN_URL and TURN_SHARED_SECRET (32+ chars).");
 function signInvite(room, expires, nonce) {
   const payload = Buffer.from(JSON.stringify({ room, exp: expires, nonce })).toString("base64url");
   return payload + "." + createHmac("sha256", authSecret).update(payload).digest("base64url");
@@ -149,17 +149,9 @@ const server = http.createServer(async (req, res) => {
       res.end(JSON.stringify({ room, token, expiresInSeconds: ttl })); return;
     }
     if (requestUrl.pathname === "/api/ice-servers" && req.method === "GET") {
-      const turnUrl = process.env.TURN_URL;
-      const turnSecret = process.env.TURN_SHARED_SECRET;
-      const iceServers = [{ urls: process.env.STUN_URL || "stun:stun.l.google.com:19302" }];
-      if (turnUrl && turnSecret) {
-        const expiry = Math.floor(Date.now() / 1000) + 3600;
-        const username = `${expiry}:${randomUUID()}`;
-        const credential = createHmac("sha1", turnSecret).update(username).digest("base64");
-        iceServers.push({ urls: turnUrl.split(",").map(value => value.trim()), username, credential });
-      }
+      const config = buildIceServerConfig();
       res.writeHead(200, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
-      res.end(JSON.stringify({ iceServers, turnConfigured: Boolean(turnUrl && turnSecret), credentialTtlSeconds: 3600 }));
+      res.end(JSON.stringify(config));
       return;
     }
     const pathname = decodeURIComponent(new URL(req.url, "http://localhost").pathname);
@@ -238,6 +230,22 @@ export function searchRegistryPeers(peers, query, limit = 25) {
     ...(peer.addressShared === true && typeof peer.observedIp === "string" ? { observedIp: peer.observedIp } : {}),
     lastSeen: String(peer.lastSeen || "")
   }));
+}
+
+export function buildIceServerConfig(env = process.env, options = {}) {
+  const now = Number.isFinite(options.now) ? options.now : Date.now();
+  const makeId = typeof options.makeId === "function" ? options.makeId : randomUUID;
+  const iceServers = [{ urls: env.STUN_URL || "stun:stun.l.google.com:19302" }];
+  const turnUrls = String(env.TURN_URL || "").split(",").map(value => value.trim())
+    .filter(value => /^turns?:[^\s,]+$/i.test(value));
+  const turnSecret = typeof env.TURN_SHARED_SECRET === "string" ? env.TURN_SHARED_SECRET : "";
+  if (turnUrls.length && turnSecret.length >= 32) {
+    const expiry = Math.floor(now / 1000) + 3600;
+    const username = `${expiry}:${makeId()}`;
+    const credential = createHmac("sha1", turnSecret).update(username).digest("base64");
+    iceServers.push({ urls: turnUrls, username, credential });
+  }
+  return { iceServers, turnConfigured: iceServers.length > 1, credentialTtlSeconds: 3600 };
 }
 
 function profileFor(ws) {
