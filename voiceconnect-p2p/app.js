@@ -238,6 +238,7 @@ async function recoverPeerConnection(id, record) {
     } catch (error) {
       console.warn("ICE restart failed", id, error);
       record.state.textContent = "WebRTC · ICE restart failed";
+      record.restartInProgress = false;
       if (record.restartAttempts < 3) recoverPeerConnection(id, record);
     } finally {
       record.restartInProgress = false;
