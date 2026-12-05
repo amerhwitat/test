@@ -5,3 +5,5 @@ npm-debug.log*
 data/
 
 .env.production
+turn-certs/*
+!turn-certs/README.md
