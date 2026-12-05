@@ -49,6 +49,9 @@ test("signaling and room media have bounded reconnect and ICE restart recovery",
   assert.ok(app.includes("reconnectAttempts"));
   assert.ok(app.includes("createOffer({ iceRestart: true })"));
   assert.ok(app.includes("pc.getStats()"));
+  assert.ok(app.includes('iceTransportPolicy==="relay"'));
+  assert.ok(app.includes("serverIceServers"));
+  assert.ok(app.includes("setLocalDescription({type:\"rollback\"})"));
   assert.ok(server.includes("HEARTBEAT_INTERVAL_MS"));
   assert.ok(server.includes("ws.ping()"));
   assert.ok(server.includes("MAX_SOCKET_BUFFER_BYTES"));
