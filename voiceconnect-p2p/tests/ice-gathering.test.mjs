@@ -74,7 +74,7 @@ test("includes browser ICE server diagnostics when gathering produces no candida
   });
   pc.dispatchEvent(event);
   await assert.rejects(pending, error => {
-    assert.match(error.message, /\\[701\\].*stun:stun.example.test:3478/i);
+    assert.match(error.message, /\[701\].*stun:stun.example.test:3478/i);
     assert.match(error.message, /STUN host lookup/);
     assert.equal(error.message.includes("must-not-leak"), false);
     return true;
