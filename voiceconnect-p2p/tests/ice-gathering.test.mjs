@@ -20,8 +20,9 @@ class FakePeerConnection extends EventTarget {
 
 test("returns immediately when gathering already completed", async () => {
   const pc = new FakePeerConnection();
+  pc.addCandidate();
   pc.complete();
-  assert.deepEqual(await waitForIceGathering(pc), { complete: true, timedOut: false, candidateCount: 0 });
+  assert.deepEqual(await waitForIceGathering(pc), { complete: true, timedOut: false, candidateCount: 1 });
 });
 
 test("waits for gathering completion and counts candidates", async () => {
@@ -42,4 +43,10 @@ test("returns a usable partial description when STUN gathering stalls but host c
 test("fails with actionable network guidance when no candidates can be gathered", async () => {
   const pc = new FakePeerConnection();
   await assert.rejects(waitForIceGathering(pc, { timeoutMs: 5 }), /could not gather any network candidates.*UDP\/firewall\/VPN/i);
+});
+
+test("rejects a completed gathering cycle with no usable candidates", async () => {
+  const pc = new FakePeerConnection();
+  pc.complete();
+  await assert.rejects(waitForIceGathering(pc), /could not gather any usable network candidates/i);
 });
