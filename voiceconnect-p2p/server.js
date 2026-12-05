@@ -114,7 +114,7 @@ const server = http.createServer(async (req, res) => {
     const requestUrl = new URL(req.url, "http://localhost");
     if (requestUrl.pathname === "/api/health" && req.method === "GET") {
       res.writeHead(200, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
-      res.end(JSON.stringify({ ok: true, service: "voiceconnect-signaling", rooms: rooms.size, turnConfigured: Boolean(process.env.TURN_URL && process.env.TURN_SHARED_SECRET) }));
+      res.end(JSON.stringify({ ok: true, service: "voiceconnect-signaling", rooms: rooms.size, turnConfigured: Boolean(process.env.TURN_URL && process.env.TURN_SHARED_SECRET), federationHubs: federationHubs.length }));
       return;
     }
     if (requestUrl.pathname === "/api/federation/peers" && req.method === "GET") {
