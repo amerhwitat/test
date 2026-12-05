@@ -158,8 +158,13 @@ async function rememberPeer(id) {
   status("Saved consenting peer to your local known-peers JSON cache.");
 }
 
-function renderDirectoryResults(peers) {
+function renderDirectoryResults(peers, meta = {}) {
   const host=$("directoryResults"); if(!host)return; host.replaceChildren();
+  const scope=document.createElement("p");scope.className="hint";
+  scope.textContent=meta.federated
+    ? "Searching this server and "+Number(meta.hubCount||0)+" configured trusted HTTPS directory hub(s)."
+    : "Searching this signaling server's opt-in directory.";
+  host.append(scope);
   if(!peers.length){const p=document.createElement("p");p.className="hint";p.textContent="No opted-in profiles matched that search.";host.append(p);return;}
   for(const peer of peers){
     const row=document.createElement("div");row.className="known-peer-row";
