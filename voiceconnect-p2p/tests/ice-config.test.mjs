@@ -32,7 +32,8 @@ test("invalid or short TURN secrets fail closed while STUN remains available", (
     TURN_SHARED_SECRET: "short"
   }, { now: 1_800_000_000_000, makeId: () => "unused" });
   assert.equal(config.turnConfigured, false);
-  assert.equal(config.iceServers.length, 2);
+  assert.equal(config.iceServers.length, 1);
+  assert.deepEqual(config.iceServers[0], { urls: "stun:stun.example.test:3478" });
   const invalidUrl = buildIceServerConfig({
     TURN_URL: "http://not-a-turn.example",
     TURN_SHARED_SECRET: "s".repeat(48)
