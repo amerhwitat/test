@@ -32,7 +32,8 @@ test("studio navigation links resolve to existing workspace sections", () => {
   const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
   const anchors = [...html.matchAll(/href="#([^"]+)"/g)].map(match => match[1]);
   const ids = new Set([...html.matchAll(/\bid="([^"]+)"/g)].map(match => match[1]));
-  assert.ok(anchors.length >= 6, "all primary studio sections should be navigable");
+  assert.ok(anchors.length >= 8, "all primary studio sections should be navigable");
+  assert.ok(anchors.includes("aboutWorkspace"));
   assert.deepEqual(anchors.filter(id => !ids.has(id)), []);
 });
 
