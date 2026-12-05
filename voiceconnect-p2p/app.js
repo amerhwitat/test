@@ -602,7 +602,7 @@ async function connectSignaling(){
     if(msg.type==="peer-joined"){peerProfiles.set(msg.peer.peerId,msg.peer);status("Peer discovered · "+msg.peer.nickname,true);await createPeer(msg.peer.peerId,false,msg.peer);}
     if(msg.type==="peer-profile")updatePeerCard(msg.peer.peerId,msg.peer);
     if(msg.type==="peer-exchange"){for(const peer of msg.peers||[]){peerProfiles.set(peer.peerId,peer);updatePeerCard(peer.peerId,peer);}}
-    if(msg.type==="directory-results")renderDirectoryResults(msg.peers||[]);
+    if(msg.type==="directory-results")renderDirectoryResults(msg.peers||[],msg);
     if(msg.type==="peer-left"){removePeer(msg.peerId);peerProfiles.delete(msg.peerId);status("Peer left · "+roomName,true);}
     if(msg.type==="signal")await handleSignal(msg.from,msg.payload);
     if(msg.type==="chat")await receiveChatMessage(msg.message);
