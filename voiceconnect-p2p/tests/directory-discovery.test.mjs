@@ -38,6 +38,9 @@ async function closeSocket(socket) {
 
 test("invited room members can search only consented directory profiles and revocation removes results", async () => {
   const { server, port } = await startServer({ host: "127.0.0.1", port: 0 });
+  const httpUrl = "http://127.0.0.1:" + port;
+  const denied = await fetch(httpUrl + "/api/federation/peers?query=abc");
+  assert.equal(denied.status, 401, "federation API must reject unauthenticated callers");
   const url = "ws://127.0.0.1:" + port + "/signal";
   const room = "directory-" + randomUUID().slice(0, 8);
   const userGuid = randomUUID();
