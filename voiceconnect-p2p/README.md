@@ -377,3 +377,6 @@ The native C++ desktop implementation is being developed separately in [amerhwit
 ## Dependency security refresh (2026-12-04)
 
 The committed lockfile was refreshed by CI without forcing a major Electron Builder upgrade. The updated dependency tree pins patched `cross-spawn`, `tar`, and `ws` versions. The lockfile-refresh workflow verifies that npm audit reports zero high and zero critical advisories before committing the lockfile. Moderate advisories in the current Electron Builder toolchain are still tracked separately and must be reviewed before a production release.
+
+
+See [REFERENCE_IMAGE_ACCEPTANCE.md](REFERENCE_IMAGE_ACCEPTANCE.md) for the supplied UI reference mapping and feature-by-feature implementation/release status.
