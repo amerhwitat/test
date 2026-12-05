@@ -14,7 +14,9 @@ class FakePeerConnection extends EventTarget {
   }
   addCandidate() {
     this.localDescription.sdp += "a=candidate:1 1 UDP 1 192.0.2.1 5000 typ host\r\n";
-    this.dispatchEvent(new Event("icecandidate"));
+    const event = new Event("icecandidate");
+    Object.defineProperty(event, "candidate", { value: { candidate: "candidate:1 1 UDP 1 192.0.2.1 5000 typ host" } });
+    this.dispatchEvent(event);
   }
 }
 
