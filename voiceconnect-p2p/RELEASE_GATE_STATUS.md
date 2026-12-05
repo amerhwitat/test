@@ -86,6 +86,18 @@ See `PRODUCTION_DEPLOYMENT_ACCEPTANCE.md` for DNS, SSH, firewall, Caddy/TLS, cot
 
 No independent review, penetration test or cryptographic certification is claimed.
 
+## P2P reliability implementation update — 2026-12-05
+
+The current feature branch now includes:
+- Actual WebSocket `directory-search` server handling (the UI message previously had no matching server handler), bounded search, and explicit consent/revocation integration tests.
+- Optional authenticated federation across explicitly configured HTTPS directory hubs. The server-to-server token is never sent to browser clients. This is a trusted directory overlay, not a DHT; it does not federate live room signaling.
+- WebSocket ping/pong liveness, slow-consumer backpressure closure, signaling payload validation and delivery acknowledgement.
+- Client signaling reconnect with bounded exponential backoff, deterministic WebRTC perfect negotiation, bounded ICE restart attempts, and selected candidate-pair type diagnostics.
+- Server-issued 1-hour TURN REST credentials, TURN URL validation, retention of those server credentials when applying manual network settings, and a relay-only diagnostic ICE policy.
+- Added unit/integration/static contract tests for directory search, federation privacy, TURN credentials and ICE/reconnect behavior.
+
+These changes are committed to PR #8 but remain subject to exact-head CI. No live federation hubs, coturn host, DNS, certificates, or two-device external-network test environment have been provisioned by this repository change.
+
 ## Explicit functional limitations
 
 - A single-server opt-in peer directory can search saved profiles by nickname/GUID while the user is in an invited room. IPs are returned only when the peer separately enabled address sharing; revoking save consent removes the directory record. There is no federated Kademlia/libp2p DHT, cross-server search or public room directory.
