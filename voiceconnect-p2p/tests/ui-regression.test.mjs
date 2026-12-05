@@ -38,6 +38,6 @@ test("studio navigation links resolve to existing workspace sections", () => {
 
 test("studio navigation supports keyboard focus and reduced-motion preferences", () => {
   const css = fs.readFileSync(path.join(root, "styles.css"), "utf8");
-  assert.match(css, /\.studio-nav a:focus-visible/);
-  assert.match(css, /prefers-reduced-motion:\s*reduce/);
+  assert.ok(css.includes(".studio-nav a:focus-visible"));
+  assert.ok(css.includes("prefers-reduced-motion:reduce"));
 });
