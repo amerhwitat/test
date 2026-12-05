@@ -21,3 +21,18 @@ button, input, select, textarea { pointer-events: auto; }
 button { position: relative; z-index: 1; touch-action: manipulation; }
 .actions { position: relative; z-index: 2; pointer-events: auto; }
 .actions > button { position: relative; z-index: 3; pointer-events: auto; }
+
+
+/* Reference-inspired desktop studio navigation and workspace rhythm */
+.studio-nav{position:sticky;top:0;z-index:20;display:flex;gap:8px;align-items:center;overflow-x:auto;padding:10px 12px;margin:0 0 18px;border:1px solid #1c4560;border-radius:0 0 14px 14px;background:#061522ed;backdrop-filter:blur(16px);scrollbar-width:thin}
+.studio-nav a{flex:0 0 auto;padding:8px 12px;border:1px solid transparent;border-radius:9px;color:#a9c5d6;text-decoration:none;font-size:12px;font-weight:700}
+.studio-nav a:hover,.studio-nav a:focus-visible{color:#eafaff;border-color:#2d7898;background:#10334a;outline:none}
+#callWorkspace{scroll-margin-top:78px;background:linear-gradient(145deg,#0d2b40,#081a29);border-color:#28739a}
+#profileWorkspace,#contactsWorkspace,#mediaWorkspace,#chatWorkspace,#networkWorkspace,#directConnectPanel,#publicIpPanel{scroll-margin-top:78px}
+.panel{border-radius:14px}
+.section-heading h2{letter-spacing:-.025em}
+button{transition:transform .14s ease,border-color .14s ease,filter .14s ease}
+button:not(:disabled):hover{filter:brightness(1.12);transform:translateY(-1px)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+@media(min-width:980px){main{width:min(1440px,95vw)}.studio-nav{margin-top:12px;border-radius:14px}.peer-grid{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}.controls,.peers-section,.chat,.lobby-banner,.connect{box-shadow:0 14px 38px #0004}}
+@media(prefers-reduced-motion:reduce){button{transition:none}button:not(:disabled):hover{transform:none}}
