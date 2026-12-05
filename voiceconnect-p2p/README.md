@@ -8,7 +8,7 @@ Independent browser and desktop voice/video application inspired by the user exp
 - WebRTC mesh audio/video, camera/microphone selection, preview, mute and camera toggle.
 - Nicknames and avatars, stored locally in the browser profile and announced to room peers.
 - Optional consent-based server-side JSON peer registry at `data/peers.json`, including the signaling host's observed client IP, nickname, avatar, first-seen and last-seen timestamps. File permissions are restricted to the creating user where supported.
-- STUN and configurable TURN/TLS ICE servers.
+- STUN and configurable TURN/TLS ICE servers, server-issued short-lived TURN REST credentials, relay-only diagnostic mode, ICE restart recovery and selected candidate-pair diagnostics.
 - Electron desktop shell and packaging scripts for Windows, Linux and macOS.
 - Optional HTTP(S) proxy for Electron's signaling/web requests via `HTTPS_PROXY` / `HTTP_PROXY`.
 
