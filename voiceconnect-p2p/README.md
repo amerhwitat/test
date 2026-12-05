@@ -50,6 +50,8 @@ Electron Builder generally produces platform-native packages on its correspondin
 
 The Electron wrapper starts the local signaling/static server and opens the UI. The app remains a networked P2P client: for multi-device calls, peers still need a reachable signaling endpoint or a separately deployed server. Configure `PORT` if the default is occupied.
 
+The desktop client registers the `voiceconnect-p2p://` deep-link scheme when packaged. The OS integration packages use this protocol to open the installed client from the Aurora VoiceConnect panel. Linux additionally uses the `voiceconnect-p2p.desktop` application entry. This protocol only launches/focuses the local application; it does not bypass signaling, NAT, firewall, or TURN requirements.
+
 ## Proxy, firewall traversal and VPN
 
 - Electron can use `HTTPS_PROXY` / `HTTP_PROXY` for app/signaling traffic. This does not tunnel WebRTC's UDP media packets.
