@@ -78,7 +78,8 @@ const userGuid = savedProfile.userGuid || crypto.randomUUID();
 localStorage.setItem("vc-profile", JSON.stringify({...savedProfile, userGuid}));
 let muted = false, cameraOff = false, encryptionKey = null;
 const defaultIceServers = [{ urls: "stun:stun.l.google.com:19302" }];
-let rtcConfig = { iceServers: defaultIceServers };
+let serverIceServers = defaultIceServers, manualIceServers = [], iceTransportPolicy = "all";
+let rtcConfig = { iceServers: serverIceServers, iceTransportPolicy };
 $("userGuid").textContent = userGuid;
 $("nickname").value = savedProfile.nickname || "";
 $("savePeer").checked = savedProfile.savePeer === true;
@@ -613,7 +614,10 @@ async function connectSignaling(){
     const response = await fetch("/api/ice-servers", { cache: "no-store" });
     if (response.ok) {
       const config = await response.json();
-      if (Array.isArray(config.iceServers) && config.iceServers.length) rtcConfig = { iceServers: config.iceServers };
+      if (Array.isArray(config.iceServers) && config.iceServers.length) {
+        serverIceServers = config.iceServers;
+        rtcConfig = { iceServers: [...serverIceServers, ...manualIceServers], iceTransportPolicy };
+      }
     }
   } catch (err) { console.warn("Could not load server ICE configuration", err); }
   return new Promise((resolve,reject)=>{
@@ -765,7 +769,9 @@ $("avatarFile").addEventListener("change",async(e)=>{const file=e.target.files?.
 $("clearAvatarBtn").addEventListener("click",()=>{avatarData="";$("avatarPreview").removeAttribute("src");$("avatarPreview").hidden=true;$("avatarFile").value="";const p=profile();localStorage.setItem("vc-profile",JSON.stringify({userGuid,nickname:p.nickname,avatar:"",savePeer:p.saveLocally,shareAddress:p.shareAddress}));if(roomName)sendProfile();sendDirectProfile();});
 $("applyNetworkBtn").addEventListener("click",async()=>{
   const url=$("turnUrl").value.trim(),username=$("turnUser").value.trim(),credential=$("turnPass").value;
-  rtcConfig={iceServers:[...defaultIceServers,...(url?[{urls:url,username,credential}]:[])]};
+  manualIceServers=url?[{urls:url,username,credential}]:[];
+  iceTransportPolicy=$("icePolicy")?.value==="relay"?"relay":"all";
+  rtcConfig={iceServers:[...serverIceServers,...manualIceServers],iceTransportPolicy};
   for(const[id,item]of peerConnections){try{await item.pc.setConfiguration(rtcConfig);await sendPeerOffer(id,item.pc,{iceRestart:true});}catch(err){console.warn(err);}}
   status("ICE configuration applied",!!roomName);
 });
