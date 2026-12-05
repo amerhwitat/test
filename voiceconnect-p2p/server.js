@@ -236,7 +236,12 @@ export function searchRegistryPeers(peers, query, limit = 25) {
 export function buildIceServerConfig(env = process.env, options = {}) {
   const now = Number.isFinite(options.now) ? options.now : Date.now();
   const makeId = typeof options.makeId === "function" ? options.makeId : randomUUID;
-  const iceServers = [{ urls: env.STUN_URL || "stun:stun.l.google.com:19302" }];
+  const configuredStun = String(env.STUN_URL || "stun:stun.l.google.com:19302,stun:stun.cloudflare.com:3478")
+    .split(",").map(value => value.trim()).filter(value => /^stuns?:[^\\s,]+$/i.test(value));
+  const iceServers = (configuredStun.length ? configuredStun : [
+    "stun:stun.l.google.com:19302",
+    "stun:stun.cloudflare.com:3478"
+  ]).map(url => ({ urls: url }));
   const turnUrls = String(env.TURN_URL || "").split(",").map(value => value.trim())
     .filter(value => /^turns?:[^\s,]+$/i.test(value));
   const turnSecret = typeof env.TURN_SHARED_SECRET === "string" ? env.TURN_SHARED_SECRET : "";
