@@ -16,6 +16,7 @@ const peerConnections = new Map(), peerProfiles = new Map(), pendingCandidates =
 let socket = null, myId = null, roomName = null, localStream = null, screenStream = null, avatarData = "";
 let reconnectTarget = null, reconnectTimer = null, reconnectAttempts = 0, manualLeave = false;
 import { readStoredJson } from "./storage.js";
+import { waitForIceGathering } from "./ice-gathering.js";
 const savedProfile = readStoredJson(localStorage, "vc-profile", {});
 const inviteParams = new URLSearchParams(location.search);
 if (inviteParams.get("room")) $("room").value = inviteParams.get("room");
@@ -77,7 +78,10 @@ $("copyInviteLinkBtn").addEventListener("click", async () => {
 const userGuid = savedProfile.userGuid || crypto.randomUUID();
 localStorage.setItem("vc-profile", JSON.stringify({...savedProfile, userGuid}));
 let muted = false, cameraOff = false, encryptionKey = null;
-const defaultIceServers = [{ urls: "stun:stun.l.google.com:19302" }];
+const defaultIceServers = [
+  { urls: "stun:stun.l.google.com:19302" },
+  { urls: "stun:stun.cloudflare.com:3478" }
+];
 let serverIceServers = defaultIceServers, manualIceServers = [], iceTransportPolicy = "all";
 let rtcConfig = { iceServers: serverIceServers, iceTransportPolicy };
 $("userGuid").textContent = userGuid;
@@ -569,22 +573,31 @@ async function makeDirectPeer(initiator){
   if(screenStream)for(const track of screenStream.getVideoTracks())await videoTransceiver.sender.replaceTrack(track);
   return pc;
 }
-async function waitForIceGathering(pc){
-  if(pc.iceGatheringState==="complete")return;
-  await new Promise((resolve,reject)=>{
-    const timeout=setTimeout(()=>reject(new Error("ICE gathering timed out. Check network access and retry.")),20000);
-    pc.addEventListener("icegatheringstatechange",()=>{
-      if(pc.iceGatheringState==="complete"){clearTimeout(timeout);resolve();}
-    });
+function watchDirectIceUpdates(pc){
+  pc.addEventListener("icecandidate", event => {
+    if(directPeerConnection!==pc) return;
+    const output=$("directSignalOutput");
+    if(output.value) output.value=JSON.stringify(pc.localDescription);
+    if(!event.candidate && pc.iceGatheringState==="complete") {
+      directStatus("ICE gathering completed. The connection text is up to date; copy it again before sending.");
+    }
   });
+}
+async function gatherDirectDescription(pc, label){
+  const result=await waitForIceGathering(pc);
+  $("directSignalOutput").value=JSON.stringify(pc.localDescription);
+  if(result.complete) {
+    directStatus(label+" ready. "+result.candidateCount+" ICE candidate(s) gathered. Copy and send it privately.");
+  } else {
+    directStatus(label+" ready with "+result.candidateCount+" candidate(s), but STUN gathering is delayed. Keep this window open; the connection text updates as more candidates arrive. Copy it again before sending.");
+  }
+  return result;
 }
 async function createDirectOffer(){
   const pc=await makeDirectPeer(true);
   await pc.setLocalDescription(await pc.createOffer());
   directStatus("Gathering connection candidates. Keep this window open…");
-  await waitForIceGathering(pc);
-  $("directSignalOutput").value=JSON.stringify(pc.localDescription);
-  directStatus("Offer ready. Copy it and send it privately to the other participant.");
+  await gatherDirectDescription(pc,"Offer");
 }
 async function createDirectAnswer(){
   const offerText=$("directOfferInput").value.trim();
@@ -595,9 +608,7 @@ async function createDirectAnswer(){
   await pc.setRemoteDescription(offer);
   await pc.setLocalDescription(await pc.createAnswer());
   directStatus("Gathering connection candidates. Keep this window open…");
-  await waitForIceGathering(pc);
-  $("directSignalOutput").value=JSON.stringify(pc.localDescription);
-  directStatus("Answer ready. Send it privately to the caller.");
+  await gatherDirectDescription(pc,"Answer");
 }
 async function applyDirectAnswer(){
   if(!directPeerConnection)throw new Error("Create an offer before applying an answer.");
@@ -787,8 +798,13 @@ $("avatarFile").addEventListener("change",async(e)=>{const file=e.target.files?.
 $("clearAvatarBtn").addEventListener("click",()=>{avatarData="";$("avatarPreview").removeAttribute("src");$("avatarPreview").hidden=true;$("avatarFile").value="";const p=profile();localStorage.setItem("vc-profile",JSON.stringify({userGuid,nickname:p.nickname,avatar:"",savePeer:p.saveLocally,shareAddress:p.shareAddress}));if(roomName)sendProfile();sendDirectProfile();});
 $("applyNetworkBtn").addEventListener("click",async()=>{
   const url=$("turnUrl").value.trim(),username=$("turnUser").value.trim(),credential=$("turnPass").value;
+  if(url && !/^turns?:[^\\s,]+$/i.test(url)) { directStatus("Enter a valid turn: or turns: URL."); return; }
+  if(url && (!username || !credential)) { directStatus("A TURN URL requires its username and credential."); return; }
   manualIceServers=url?[{urls:url,username,credential}]:[];
-  iceTransportPolicy=$("icePolicy")?.value==="relay"?"relay":"all";
+  const requestedPolicy=$("icePolicy")?.value==="relay"?"relay":"all";
+  const configuredTurn=[...serverIceServers,...manualIceServers].some(server=>(Array.isArray(server.urls)?server.urls:[server.urls]).some(value=>/^turns?:/i.test(String(value||""))));
+  if(requestedPolicy==="relay"&&!configuredTurn) { directStatus("Relay-only mode needs a working TURN server. Add TURN credentials or choose Best available."); return; }
+  iceTransportPolicy=requestedPolicy;
   rtcConfig={iceServers:[...serverIceServers,...manualIceServers],iceTransportPolicy};
   for(const[id,item]of peerConnections){try{await item.pc.setConfiguration(rtcConfig);await sendPeerOffer(id,item.pc,{iceRestart:true});}catch(err){console.warn(err);}}
   if(directPeerConnection){
@@ -796,9 +812,7 @@ $("applyNetworkBtn").addEventListener("click",async()=>{
       await directPeerConnection.setConfiguration(rtcConfig);
       if(directPeerConnection.signalingState==="stable"){
         await directPeerConnection.setLocalDescription(await directPeerConnection.createOffer({iceRestart:true}));
-        await waitForIceGathering(directPeerConnection);
-        $("directSignalOutput").value=JSON.stringify(directPeerConnection.localDescription);
-        directStatus("Updated ICE offer ready. Send it privately to the other participant.");
+        await gatherDirectDescription(directPeerConnection,"Updated ICE offer");
       }
     }catch(error){directStatus("Could not restart direct ICE: "+error.message);}
   }
