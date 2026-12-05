@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { isAllowedRequestOrigin } from "../server.js";
+import { isAllowedRequestOrigin, resolveListenHost } from "../server.js";
 
 const request = (host = "127.0.0.1:63902", encrypted = false) => ({
   headers: { host },
@@ -47,3 +47,16 @@ test("uses the direct TLS socket state when checking same-origin HTTPS", () => {
   }), true);
 });
 
+
+test("uses IPv4 as the default signaling bind address", () => {
+  assert.equal(resolveListenHost({}, {}), "0.0.0.0");
+});
+
+test("allows an explicit IPv6 signaling bind when selected", () => {
+  assert.equal(resolveListenHost({}, { HOST: "::" }), "::");
+  assert.equal(resolveListenHost({ host: "::1" }, {}), "::1");
+});
+
+test("an explicit host option takes precedence over the environment", () => {
+  assert.equal(resolveListenHost({ host: "127.0.0.1" }, { HOST: "::" }), "127.0.0.1");
+});
