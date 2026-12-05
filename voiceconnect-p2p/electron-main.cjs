@@ -252,15 +252,31 @@ async function startDesktop() {
   }
 }
 
+function focusMainWindow() {
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+  if (mainWindow.isMinimized()) mainWindow.restore();
+  mainWindow.show();
+  mainWindow.focus();
+}
+app.on("open-url", (event, url) => {
+  try {
+    if (new URL(url).protocol !== "voiceconnect-p2p:") return;
+    event.preventDefault();
+    focusMainWindow();
+  } catch { /* Ignore malformed or unrelated protocol URLs. */ }
+});
+
 const hasSingleInstanceLock = app.requestSingleInstanceLock();
 if (!hasSingleInstanceLock) {
   app.quit();
 } else {
-  app.on("second-instance", () => {
-    if (mainWindow) {
-      if (mainWindow.isMinimized()) mainWindow.restore();
-      mainWindow.focus();
+  if (app.isPackaged) app.setAsDefaultProtocolClient("voiceconnect-p2p");
+  app.on("second-instance", (_event, commandLine) => {
+    if (commandLine.some(argument => argument.startsWith("voiceconnect-p2p:"))) {
+      focusMainWindow();
+      return;
     }
+    focusMainWindow();
   });
 
   app.whenReady().then(startDesktop).catch(error => {
