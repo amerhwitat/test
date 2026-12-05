@@ -18,6 +18,10 @@ Room discovery is automatic for participants who join the same invited room. In 
 
 A browser cannot reliably obtain another peer's real IP address from WebRTC: modern browsers intentionally restrict this information and may expose mDNS host candidates instead. The signaling server sees the remote address of its WebSocket connection. If the user explicitly checks the save-consent box, the server writes that observed address and profile to its local JSON registry. Behind a reverse proxy, set `TRUST_PROXY=1` only when that proxy strips untrusted forwarded headers and writes its own `X-Forwarded-For`. Otherwise the recorded address may be the proxy address. The registry is sensitive data: keep the host private, restrict filesystem access, and apply retention/deletion rules appropriate to your users.
 
+## IP family and signaling listener
+
+The signaling listener binds to IPv4 `0.0.0.0` by default. Set `HOST=::` in the server environment to opt into an IPv6 listener, or pass an explicit host to the native server launcher. This setting controls the HTTP/WebSocket signaling listener only; WebRTC media ICE may still negotiate IPv4 or IPv6 candidates according to the browser, operating system, network interfaces, STUN/TURN services and firewall policy. It does not claim to force all media traffic to one address family.
+
 ## Run as a local web app
 
 Requirements: Node.js 24+.
