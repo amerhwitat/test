@@ -49,6 +49,8 @@ test("signaling and room media have bounded reconnect and ICE restart recovery",
   assert.ok(app.includes("reconnectAttempts"));
   assert.ok(app.includes("sendPeerOffer(id, pc, { iceRestart: true })"));
   assert.ok(app.includes("pc.getStats()"));
+  assert.ok(app.includes("refreshServerIceConfiguration"));
+  assert.ok(app.includes("directPeerConnection.setConfiguration(rtcConfig)"));
   assert.ok(app.includes('value==="relay"?"relay":"all"'));
   assert.ok(app.includes("serverIceServers"));
   assert.ok(app.includes("setLocalDescription({type:\"rollback\"})"));
