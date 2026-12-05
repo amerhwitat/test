@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
 import { WebSocketServer, WebSocket } from "ws";
 import { createRateLimiter } from "./rate-limit.js";
+import { normalizeFederationHubs, searchFederatedPeers } from "./discovery/federation.js";
 
 const root = fileURLToPath(new URL(".", import.meta.url));
 const port = Number(process.env.PORT || 8787);
@@ -18,6 +19,9 @@ const rateAllowed = createRateLimiter({ maxKeys: 10000, cleanupEvery: 256 });
 const MAX_ACTIVE_ROOMS = 256;
 const MAX_ACTIVE_WEBSOCKETS = 1000;
 const production = process.env.NODE_ENV === "production";
+const federationToken = process.env.VOICECONNECT_FEDERATION_TOKEN || "";
+const federationHubs = normalizeFederationHubs(process.env.VOICECONNECT_FEDERATION_HUBS || "");
+if (production && federationHubs.length && federationToken.length < 32) throw new Error("Federated discovery requires VOICECONNECT_FEDERATION_TOKEN (32+ chars).");
 const HEARTBEAT_INTERVAL_MS = 25000;
 const MAX_SOCKET_BUFFER_BYTES = 512 * 1024;
 
@@ -111,6 +115,26 @@ const server = http.createServer(async (req, res) => {
     if (requestUrl.pathname === "/api/health" && req.method === "GET") {
       res.writeHead(200, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
       res.end(JSON.stringify({ ok: true, service: "voiceconnect-signaling", rooms: rooms.size, turnConfigured: Boolean(process.env.TURN_URL && process.env.TURN_SHARED_SECRET) }));
+      return;
+    }
+    if (requestUrl.pathname === "/api/federation/peers" && req.method === "GET") {
+      const supplied = req.headers.authorization?.startsWith("Bearer ") ? req.headers.authorization.slice(7) : "";
+      const expectedBytes = Buffer.from(federationToken);
+      const suppliedBytes = Buffer.from(supplied);
+      if (!federationToken || expectedBytes.length !== suppliedBytes.length || !timingSafeEqual(expectedBytes, suppliedBytes)) {
+        res.writeHead(401, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
+        res.end(JSON.stringify({ error: "Unauthorized federation hub" }));
+        return;
+      }
+      if (!rateAllowed("federation-api:" + clientIp, 30, 60000)) {
+        res.writeHead(429, { "Retry-After": "60", "Cache-Control": "no-store" });
+        res.end(JSON.stringify({ error: "Federation rate limit exceeded" }));
+        return;
+      }
+      const query = String(requestUrl.searchParams.get("query") || "").trim().slice(0, 64);
+      const peers = query.length >= 3 ? searchRegistryPeers(registry.peers, query, 50) : [];
+      res.writeHead(200, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
+      res.end(JSON.stringify({ peers, serverScoped: true }));
       return;
     }
     if (requestUrl.pathname === "/api/invitations" && req.method === "POST") {
@@ -295,8 +319,14 @@ wss.on("connection", (ws, req) => {
       if (!rateAllowed("directory:" + ws.id, 10, 60000)) return send(ws, { type: "error", message: "Directory search rate limit exceeded" });
       const query = typeof msg.query === "string" ? msg.query.trim().slice(0, 64) : "";
       if (query.length < 3) return send(ws, { type: "directory-results", query, peers: [], reason: "Enter at least three characters." });
-      const peers = searchRegistryPeers(registry.peers, query, 25);
-      send(ws, { type: "directory-results", query, peers, serverScoped: true });
+      const localPeers = searchRegistryPeers(registry.peers, query, 25);
+      const remotePeers = await searchFederatedPeers(query, { hubs: federationHubs, token: federationToken, limit: 50 });
+      const unique = new Map();
+      for (const peer of [...localPeers, ...remotePeers]) {
+        if (!unique.has(peer.userGuid)) unique.set(peer.userGuid, peer);
+        if (unique.size >= 50) break;
+      }
+      send(ws, { type: "directory-results", query, peers: [...unique.values()], serverScoped: federationHubs.length === 0, federated: federationHubs.length > 0, hubCount: federationHubs.length });
       return;
     }
     if (msg.type === "chat" && ws.room) {
