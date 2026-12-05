@@ -87,6 +87,19 @@ if ($("shareAddress")) $("shareAddress").checked = savedProfile.shareAddress ===
 function status(text, online = false) { $("statusText").textContent = text; $("statusDot").parentElement.classList.toggle("online", online); }
 function send(data) { if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify(data)); }
 function signal(to, payload) { send({ type: "signal", to, payload }); }
+async function sendPeerOffer(id, pc, options = {}) {
+  const record = peerConnections.get(id);
+  if (!record || pc.signalingState !== "stable") return false;
+  try {
+    record.makingOffer = true;
+    const offer = await pc.createOffer(options);
+    await pc.setLocalDescription(offer);
+    signal(id, { description: pc.localDescription });
+    return true;
+  } finally {
+    record.makingOffer = false;
+  }
+}
 
 async function encryptChatText(text) {
   if (!encryptionKey) {
@@ -231,9 +244,7 @@ async function recoverPeerConnection(id, record) {
     record.restartAttempts += 1;
     try {
       pc.restartIce?.();
-      const offer = await pc.createOffer({ iceRestart: true });
-      await pc.setLocalDescription(offer);
-      signal(id, { description: pc.localDescription });
+      await sendPeerOffer(id, pc, { iceRestart: true });
       record.state.textContent = "WebRTC · recovering ICE (" + record.restartAttempts + "/3)";
     } catch (error) {
       console.warn("ICE restart failed", id, error);
@@ -248,7 +259,7 @@ async function recoverPeerConnection(id, record) {
 async function createPeer(id, initiator, data = {}) {
   if(peerConnections.has(id)) return peerConnections.get(id).pc;
   const ui=makePeerCard(id,data), pc=new RTCPeerConnection(rtcConfig);
-  const record={pc,...ui,fileChannel:null,restartAttempts:0,restartTimer:null,disconnectTimer:null,restartInProgress:false};
+  const record={pc,...ui,fileChannel:null,restartAttempts:0,restartTimer:null,disconnectTimer:null,restartInProgress:false,makingOffer:false,ignoreOffer:false,isSettingRemoteAnswerPending:false,polite:Boolean(myId&&myId.localeCompare(id)>0)};
   peerConnections.set(id,record);
   pc.ondatachannel=event=>{if(event.channel.label==="voiceconnect-files"){record.fileChannel=event.channel;attachFileChannel(event.channel,id,data.nickname||"Room peer");}};
   if(initiator){record.fileChannel=pc.createDataChannel("voiceconnect-files");attachFileChannel(record.fileChannel,id,data.nickname||"Room peer");}
@@ -283,20 +294,41 @@ async function createPeer(id, initiator, data = {}) {
   };
   pc.onicecandidateerror=(event)=>console.warn("ICE candidate error",event.errorText);
   updatePeerCount();
-  if(initiator){const offer=await pc.createOffer();await pc.setLocalDescription(offer);signal(id,{description:pc.localDescription});}
+  if(initiator)await sendPeerOffer(id,pc);
   return pc;
 }
 function removePeer(id){const item=peerConnections.get(id);if(!item)return;clearTimeout(item.restartTimer);clearTimeout(item.disconnectTimer);item.pc.close();item.card.remove();peerConnections.delete(id);pendingCandidates.delete(id);updatePeerCount();}
 function updatePeerCount(){const n=peerConnections.size;$("peerCount").textContent=n+(n===1?" peer":" peers");if(!n)peersNode.innerHTML='<div class="empty panel">No remote peers discovered yet.</div>';}
 async function handleSignal(from,payload){
   const pc=await createPeer(from,false,peerProfiles.get(from)||{});
+  const record=peerConnections.get(from);
   if(payload.description){
-    await pc.setRemoteDescription(payload.description);
-    const queued=pendingCandidates.get(from)||[];for(const c of queued)await pc.addIceCandidate(c);pendingCandidates.delete(from);
-    if(payload.description.type==="offer"){const answer=await pc.createAnswer();await pc.setLocalDescription(answer);signal(from,{description:pc.localDescription});}
+    const description=payload.description;
+    const readyForOffer=!record.makingOffer&&(pc.signalingState==="stable"||record.isSettingRemoteAnswerPending);
+    const offerCollision=description.type==="offer"&&!readyForOffer;
+    record.ignoreOffer=!record.polite&&offerCollision;
+    if(record.ignoreOffer)return;
+    if(offerCollision&&record.polite)await pc.setLocalDescription({type:"rollback"});
+    record.isSettingRemoteAnswerPending=description.type==="answer";
+    await pc.setRemoteDescription(description);
+    record.isSettingRemoteAnswerPending=false;
+    const queued=pendingCandidates.get(from)||[];
+    for(const candidate of queued){try{await pc.addIceCandidate(candidate);}catch(error){if(!record.ignoreOffer)console.warn("Queued ICE candidate rejected",error);}}
+    pendingCandidates.delete(from);
+    if(description.type==="offer"){
+      const answer=await pc.createAnswer();
+      await pc.setLocalDescription(answer);
+      signal(from,{description:pc.localDescription});
+    }
   }else if(payload.candidate){
+    if(record.ignoreOffer)return;
     if(pc.remoteDescription)try{await pc.addIceCandidate(payload.candidate);}catch(err){console.warn("ICE candidate rejected",err);}
-    else{const q=pendingCandidates.get(from)||[];q.push(payload.candidate);pendingCandidates.set(from,q);}
+    else{
+      const q=pendingCandidates.get(from)||[];
+      if(q.length>=256)q.shift();
+      q.push(payload.candidate);
+      pendingCandidates.set(from,q);
+    }
   }
 }
 let directPeerConnection = null;
@@ -643,17 +675,14 @@ async function startMedia(){
       if(sender)await sender.replaceTrack(track);else directPeerConnection.addTrack(track,localStream);
     }else directPeerConnection.addTrack(track,localStream);
   }
-  for(const [id,{pc}] of peerConnections){for(const track of localStream.getTracks())pc.addTrack(track,localStream);const offer=await pc.createOffer();await pc.setLocalDescription(offer);signal(id,{description:pc.localDescription});}
+  for(const [id,{pc}] of peerConnections){for(const track of localStream.getTracks())pc.addTrack(track,localStream);await sendPeerOffer(id,pc);}
   $("mediaState").textContent=[allowCamera?"Camera":"",allowMicrophone?"microphone":""].filter(Boolean).join(" & ")+" active";muteBtn.disabled=!allowMicrophone;cameraBtn.disabled=!allowCamera;shareScreenBtn.disabled=false;startMediaBtn.disabled=true;await refreshDevices();
 }
 async function refreshDevices(){if(!navigator.mediaDevices?.enumerateDevices)return;const devices=await navigator.mediaDevices.enumerateDevices();for(const[kind,id]of[["videoinput","cameraSelect"],["audioinput","micSelect"]]){const select=$(id),selected=select.value;select.replaceChildren(new Option(kind==="videoinput"?"Default camera":"Default microphone",""));devices.filter(d=>d.kind===kind).forEach((d,i)=>select.add(new Option(d.label||kind+" "+(i+1),d.deviceId)));if([...select.options].some(o=>o.value===selected))select.value=selected;}}
 
 async function renegotiatePeer(id, pc) {
-  try {
-    const offer = await pc.createOffer();
-    await pc.setLocalDescription(offer);
-    signal(id, { description: pc.localDescription });
-  } catch (err) { console.warn("Peer renegotiation failed", id, err); }
+  try { await sendPeerOffer(id, pc); }
+  catch (err) { console.warn("Peer renegotiation failed", id, err); }
 }
 async function startScreenShare() {
   if (!navigator.mediaDevices?.getDisplayMedia) throw new Error("Screen sharing is not supported by this browser.");
@@ -737,7 +766,7 @@ $("clearAvatarBtn").addEventListener("click",()=>{avatarData="";$("avatarPreview
 $("applyNetworkBtn").addEventListener("click",async()=>{
   const url=$("turnUrl").value.trim(),username=$("turnUser").value.trim(),credential=$("turnPass").value;
   rtcConfig={iceServers:[...defaultIceServers,...(url?[{urls:url,username,credential}]:[])]};
-  for(const[id,item]of peerConnections){try{await item.pc.setConfiguration(rtcConfig);const offer=await item.pc.createOffer({iceRestart:true});await item.pc.setLocalDescription(offer);signal(id,{description:item.pc.localDescription});}catch(err){console.warn(err);}}
+  for(const[id,item]of peerConnections){try{await item.pc.setConfiguration(rtcConfig);await sendPeerOffer(id,item.pc,{iceRestart:true});}catch(err){console.warn(err);}}
   status("ICE configuration applied",!!roomName);
 });
 if(navigator.mediaDevices?.addEventListener)navigator.mediaDevices.addEventListener("devicechange",refreshDevices);
