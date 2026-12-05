@@ -12,8 +12,14 @@ export async function waitForIceGathering(pc, { timeoutMs = 45000 } = {}) {
     const sdp = pc.localDescription?.sdp || "";
     return (sdp.match(/^a=candidate:/gm) || []).length;
   };
+  const noCandidatesError = () => new Error(
+    "ICE could not gather any usable network candidates. Check internet access and UDP/firewall/VPN settings, " +
+    "select “Best available” instead of relay-only unless TURN is configured, or configure a reachable TURN/TLS server."
+  );
   if (pc.iceGatheringState === "complete") {
-    return { complete: true, timedOut: false, candidateCount: candidatesInSdp() };
+    const candidateCount = candidatesInSdp();
+    if (!candidateCount) throw noCandidatesError();
+    return { complete: true, timedOut: false, candidateCount };
   }
 
   return new Promise((resolve, reject) => {
@@ -35,27 +41,24 @@ export async function waitForIceGathering(pc, { timeoutMs = 45000 } = {}) {
     };
     const onStateChange = () => {
       if (pc.iceGatheringState === "complete") {
-        finish({
-          complete: true,
-          timedOut: false,
-          candidateCount: Math.max(eventCandidateCount, candidatesInSdp())
-        });
+        const candidateCount = Math.max(eventCandidateCount, candidatesInSdp());
+        if (!candidateCount) {
+          if (!settled) { settled = true; cleanup(); reject(noCandidatesError()); }
+          return;
+        }
+        finish({ complete: true, timedOut: false, candidateCount });
       }
     };
     const timer = setTimeout(() => {
       const candidateCount = Math.max(eventCandidateCount, candidatesInSdp());
-      if (pc.iceGatheringState === "complete") {
+      if (pc.iceGatheringState === "complete" && candidateCount > 0) {
         finish({ complete: true, timedOut: false, candidateCount });
       } else if (candidateCount > 0) {
         finish({ complete: false, timedOut: true, candidateCount });
       } else {
         settled = true;
         cleanup();
-        reject(new Error(
-          "ICE could not gather any network candidates within 45 seconds. " +
-          "Check internet access and UDP/firewall/VPN settings, select “Best available” " +
-          "instead of relay-only unless TURN is configured, or configure a reachable TURN/TLS server."
-        ));
+        reject(noCandidatesError());
       }
     }, timeoutMs);
 
