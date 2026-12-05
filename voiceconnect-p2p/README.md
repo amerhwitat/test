@@ -144,7 +144,7 @@ Deployment (Linux host with Docker Compose v2 and a public DNS name):
 5. Verify `https://DOMAIN/api/health` and `https://DOMAIN/api/ice-servers` from an external network. Confirm `turnConfigured: true`.
 6. Generate a room invitation with the admin API and join from a second device/network. Force relay-only ICE on both clients for a genuine TURN test (the current UI does not yet expose a relay-only toggle; use browser automation/devtools or the documented test harness).
 
-Important: this Compose template currently provisions coturn UDP/TCP on port 3478, not TURN/TLS on 443. TURN/TLS needs a certificate and listener configuration that are deliberately not advertised here. The stack is a deployment template; no live server, DNS name, credentials or firewall have been provisioned by this repository change. Do not expose it publicly until you have set real secrets and completed an external security review.
+Important: this Compose template currently provisions coturn UDP/TCP on port 3478 plus the UDP relay range. It does not provision a TURN/TLS certificate or listener. You may use an externally managed TLS-enabled TURN service via TURN_URL (commonly turns:host:5349, or port 443 when your provider exposes it), or separately provision and test coturn TLS before advertising a turns: URL. The stack is a deployment template; no live server, DNS name, credentials or firewall have been provisioned by this repository change. Do not expose it publicly until you have set real secrets and completed an external security review.
 
 The built-in health endpoint reports signaling process health and whether TURN is configured. It does not prove media relay works.
 
