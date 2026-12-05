@@ -72,7 +72,7 @@ test("peer directory search is handled by the server and federation is opt-in", 
 
 
 test("desktop deep link protocol is registered", async () => {
-  const source = await readFile(new URL("../electron-main.cjs", import.meta.url), "utf8");
+  const source = fs.readFileSync(path.join(root, "electron-main.cjs"), "utf8");
   assert.ok(source.includes('setAsDefaultProtocolClient("voiceconnect-p2p")'));
   assert.ok(source.includes('new URL(url).protocol !== "voiceconnect-p2p:"'));
 });
