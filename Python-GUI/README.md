@@ -38,3 +38,13 @@ The inventory was generated from recursive Git trees on 2026-12-05. It counts `.
 ## Compatibility policy
 
 The GUI itself targets Python >=3.14 and uses only the standard library. No compatibility claim is made for the inventoried projects until each is ported and tested.
+
+## Crypto & Wallet subset
+
+Run the focused source launcher:
+
+```bash
+python3.14 crypto_wallet_gui.py
+```
+
+It uses `crypto_wallet_sources.json` to index discovered Python candidates, opens their GitHub source, and can launch a collected local copy after a confirmation prompt. Run `collect_convert.py` first; the launcher does not download or copy sources itself. The index is a discovery list, not a verified exhaustive set. Review every source before execution. Never provide seed phrases or private keys to this GUI.
