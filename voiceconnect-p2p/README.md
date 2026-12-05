@@ -64,6 +64,7 @@ The Electron wrapper starts the local signaling/static server and opens the UI. 
 - In production, room joins require a signed, expiring invitation token. Keep the invitation admin secret server-side, use HTTPS/WSS, and configure exact allowed origins, rate limits and abuse monitoring. Development mode permits unsigned room joins only when `NODE_ENV` is not `production`.
 - TURN configuration entered in the browser is session-only; secrets are not persisted.
 - Peer mesh bandwidth increases with participant count; the current room cap is eight and is not a performance guarantee.
+- Signaling sockets use WebSocket ping/pong liveness, bounded send queues and client exponential reconnect. Room WebRTC connections use deterministic perfect negotiation and bounded ICE restart attempts after disconnect/failure. These improve recovery behavior but do not establish call-quality SLAs.
 - No automated browser-to-browser, firewall matrix, proxy, or VPN integration test has been executed in this commit.
 
 ## License
