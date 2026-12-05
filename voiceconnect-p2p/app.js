@@ -808,7 +808,7 @@ $("avatarFile").addEventListener("change",async(e)=>{const file=e.target.files?.
 $("clearAvatarBtn").addEventListener("click",()=>{avatarData="";$("avatarPreview").removeAttribute("src");$("avatarPreview").hidden=true;$("avatarFile").value="";const p=profile();localStorage.setItem("vc-profile",JSON.stringify({userGuid,nickname:p.nickname,avatar:"",savePeer:p.saveLocally,shareAddress:p.shareAddress}));if(roomName)sendProfile();sendDirectProfile();});
 $("applyNetworkBtn").addEventListener("click",async()=>{
   const url=$("turnUrl").value.trim(),username=$("turnUser").value.trim(),credential=$("turnPass").value;
-  if(url && !/^turns?:[^\\s,]+$/i.test(url)) { directStatus("Enter a valid turn: or turns: URL."); return; }
+  if(url && !/^turns?:[^\s,]+$/i.test(url)) { directStatus("Enter a valid turn: or turns: URL."); return; }
   if(url && (!username || !credential)) { directStatus("A TURN URL requires its username and credential."); return; }
   manualIceServers=url?[{urls:url,username,credential}]:[];
   const requestedPolicy=$("icePolicy")?.value==="relay"?"relay":"all";
