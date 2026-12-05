@@ -50,6 +50,7 @@ export function isAllowedRequestOrigin(req, origin, options = {}) {
 if (production && authSecret.length < 32) throw new Error("Production requires VOICECONNECT_AUTH_SECRET (32+ chars).");
 if (production && allowedOrigins.size === 0) throw new Error("Production requires ALLOWED_ORIGINS.");
 if (production && (!process.env.TURN_URL || !process.env.TURN_SHARED_SECRET || process.env.TURN_SHARED_SECRET.length < 32)) throw new Error("Production requires TURN_URL and TURN_SHARED_SECRET (32+ chars).");
+if (production && !buildIceServerConfig().turnConfigured) throw new Error("Production TURN_URL must contain at least one valid turn: or turns: URL.");
 function signInvite(room, expires, nonce) {
   const payload = Buffer.from(JSON.stringify({ room, exp: expires, nonce })).toString("base64url");
   return payload + "." + createHmac("sha256", authSecret).update(payload).digest("base64url");
