@@ -525,8 +525,10 @@ function attachDirectDataChannel(channel){
   };
 }
 async function refreshServerIceConfiguration() {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 3000);
   try {
-    const response = await fetch("/api/ice-servers", { cache: "no-store" });
+    const response = await fetch("/api/ice-servers", { cache: "no-store", signal: controller.signal });
     if (response.ok) {
       const config = await response.json();
       if (Array.isArray(config.iceServers) && config.iceServers.length) serverIceServers = config.iceServers;
@@ -535,7 +537,7 @@ async function refreshServerIceConfiguration() {
     // A standalone file/desktop build may have no signaling service. Keep
     // explicitly configured manual TURN entries and the public STUN fallback.
     console.warn("Server-issued ICE configuration is unavailable", error);
-  }
+  } finally { clearTimeout(timeout); }
   rtcConfig = { iceServers: [...serverIceServers, ...manualIceServers], iceTransportPolicy };
   return rtcConfig;
 }
