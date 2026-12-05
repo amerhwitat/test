@@ -1,0 +1,94 @@
+{
+  "schema": "python-gui-source-catalog-v1",
+  "target_python": ">=3.14",
+  "scope": "All 17 repositories visible to the connected GitHub account at inventory time; default-branch recursive trees. Counts are .py files, not dependency/config files.",
+  "generated_at": "2026-12-05",
+  "repositories": [
+    {
+      "name": "general",
+      "python_files": 71,
+      "dependency_files": 6
+    },
+    {
+      "name": "BizX",
+      "python_files": 50,
+      "dependency_files": 13
+    },
+    {
+      "name": "BizXtreme",
+      "python_files": 36,
+      "dependency_files": 8
+    },
+    {
+      "name": "test",
+      "python_files": 40,
+      "dependency_files": 2
+    },
+    {
+      "name": "VanG",
+      "python_files": 0,
+      "dependency_files": 0,
+      "visibility": "private"
+    },
+    {
+      "name": "eth-key-check",
+      "python_files": 20,
+      "dependency_files": 2
+    },
+    {
+      "name": "bruteforce",
+      "python_files": 4,
+      "dependency_files": 1
+    },
+    {
+      "name": "keygen",
+      "python_files": 0,
+      "dependency_files": 0
+    },
+    {
+      "name": "CPU4096",
+      "python_files": 0,
+      "dependency_files": 0
+    },
+    {
+      "name": "PDFreaderPY",
+      "python_files": 7,
+      "dependency_files": 1
+    },
+    {
+      "name": "CPU4096Simulator",
+      "python_files": 0,
+      "dependency_files": 0
+    },
+    {
+      "name": "nlp",
+      "python_files": 232,
+      "dependency_files": 9
+    },
+    {
+      "name": "ChimeraIIOS",
+      "python_files": 391,
+      "dependency_files": 4
+    },
+    {
+      "name": "amerhwitat.github.io",
+      "python_files": 29,
+      "dependency_files": 1
+    },
+    {
+      "name": "OctavianOS",
+      "python_files": 408,
+      "dependency_files": 4
+    },
+    {
+      "name": "LinuxKoronos",
+      "python_files": 0,
+      "dependency_files": 0
+    },
+    {
+      "name": "VoiceConnect-P2P",
+      "python_files": 0,
+      "dependency_files": 0
+    }
+  ]
+}
