@@ -550,6 +550,16 @@ async function makeDirectPeer(initiator){
   if(directPeerConnection)directPeerConnection.close();
   const pc=new RTCPeerConnection(rtcConfig);
   directPeerConnection=pc;
+  watchDirectIceUpdates(pc);
+  pc.addEventListener("icecandidateerror",event=>{
+    const detail=String(event.errorText||"ICE server did not respond").slice(0,180);
+    directStatus("ICE server error "+(event.errorCode||"")+": "+detail+". Check STUN/TURN reachability and firewall rules.");
+    console.warn("Direct ICE candidate error",event.errorCode,event.url,event.errorText);
+  });
+  pc.addEventListener("iceconnectionstatechange",()=>{
+    if(pc.iceConnectionState==="failed") directStatus("ICE connectivity checks failed. A TURN relay may be required; configure reachable TURN/TLS credentials and retry.");
+    else if(pc.iceConnectionState==="checking") directStatus("ICE candidates gathered; testing direct and relay paths…");
+  });
   pc.ontrack=event=>{$("directRemoteVideo").srcObject=event.streams[0];};
   pc.onconnectionstatechange=()=>{
     directStatus("Direct connection: "+pc.connectionState);
