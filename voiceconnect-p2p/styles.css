@@ -36,3 +36,68 @@ button:not(:disabled):hover{filter:brightness(1.12);transform:translateY(-1px)}
 button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
 @media(min-width:980px){main{width:min(1440px,95vw)}.studio-nav{margin-top:12px;border-radius:14px}.peer-grid{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}.controls,.peers-section,.chat,.lobby-banner,.connect{box-shadow:0 14px 38px #0004}}
 @media(prefers-reduced-motion:reduce){button{transition:none}button:not(:disabled):hover{transform:none}}
+
+
+/* Reference-aligned desktop workspace: profile/contacts on the left,
+   live room in the center, chat and network routing on the right. */
+@media (min-width: 1240px) {
+  main {
+    display: grid;
+    width: min(1700px, 98vw);
+    grid-template-columns: 230px minmax(420px, 1fr) minmax(290px, 360px) minmax(250px, 290px);
+    grid-auto-rows: min-content;
+    align-items: start;
+    gap: 14px;
+  }
+  .studio-nav {
+    grid-column: 1;
+    grid-row: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 7px;
+    padding: 12px;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: linear-gradient(155deg, #0d2638, #071725);
+    position: sticky;
+    top: 12px;
+    z-index: 2;
+  }
+  .studio-nav a {
+    display: block;
+    padding: 10px 12px;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    color: #c8e2ef;
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .studio-nav a:hover,
+  .studio-nav a:focus-visible {
+    border-color: var(--cyan);
+    background: #10344a;
+    outline: none;
+  }
+  .hero { grid-column: 2 / 5; grid-row: 1; padding: 8px 8px 14px; max-width: none; }
+  .hero .intro { max-width: 900px; }
+  .lobby-banner { grid-column: 2 / 4; grid-row: 2; margin: 0; }
+  #callWorkspace { grid-column: 2 / 4; grid-row: 3; }
+  #profileWorkspace { grid-column: 1; grid-row: 2; margin-top: 0; }
+  #contactsWorkspace { grid-column: 1; grid-row: 3; margin-top: 0; }
+  #mediaWorkspace { grid-column: 1; grid-row: 4; margin-top: 0; }
+  .peers-section { grid-column: 2; grid-row: 4 / 6; min-width: 0; }
+  #chatWorkspace { grid-column: 3; grid-row: 4 / 6; min-width: 0; margin-top: 0; }
+  #networkWorkspace { grid-column: 4; grid-row: 2 / 7; min-width: 0; margin-top: 0; }
+  #directConnectPanel { grid-column: 2 / 4; grid-row: 6; }
+  #publicIpPanel { grid-column: 2; grid-row: 7; }
+  #fileTransferPanel { grid-column: 3; grid-row: 7; }
+  .notice { grid-column: 2 / 5; grid-row: 8; }
+  footer { grid-column: 1 / 5; grid-row: 9; }
+  .peer-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #chatWorkspace .chat-messages { height: 360px; }
+  #networkWorkspace .device-grid { grid-template-columns: 1fr; }
+  #networkWorkspace input,
+  #networkWorkspace select { min-width: 0; }
+}
