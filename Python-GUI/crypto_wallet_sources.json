@@ -1,0 +1,27 @@
+{
+  "schema": "crypto-wallet-source-index-v1",
+  "note": "Discovery index, not a verified exhaustive inventory. Python files only; non-Python wallet implementations are excluded.",
+  "sources": [
+    {
+      "name": "Crypto Research GUI",
+      "repo": "bruteforce",
+      "path": "crypto_research_gui.py",
+      "url": "https://github.com/amerhwitat/bruteforce/blob/main/crypto_research_gui.py",
+      "description": "Educational cryptography GUI; repository documents safe research boundaries."
+    },
+    {
+      "name": "Historical crypto research script (review before use)",
+      "repo": "bruteforce",
+      "path": "Apicallpk-right-seq01.py",
+      "url": "https://github.com/amerhwitat/bruteforce/blob/main/Apicallpk-right-seq01.py",
+      "description": "Historical file surfaced by repository search; not presumed safe or runnable."
+    },
+    {
+      "name": "Aurora Crypto Center",
+      "repo": "ChimeraIIOS",
+      "path": "desktop/aurora/aurora_crypto_center.py",
+      "url": "https://github.com/amerhwitat/ChimeraIIOS/blob/main/desktop/aurora/aurora_crypto_center.py",
+      "description": "Wallet/node catalog and integration UI; inspect dependencies and local configuration."
+    }
+  ]
+}
