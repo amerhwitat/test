@@ -69,7 +69,15 @@
       "extendInfo": {
         "NSCameraUsageDescription": "VoiceConnect accesses the camera only when you choose to enable video.",
         "NSMicrophoneUsageDescription": "VoiceConnect accesses the microphone only when you choose to enable audio."
-      }
+      },
+      "protocols": [
+        {
+          "name": "VoiceConnect P2P",
+          "schemes": [
+            "voiceconnect-p2p"
+          ]
+        }
+      ]
     },
     "msi": {
       "perMachine": false,
