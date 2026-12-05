@@ -14,10 +14,10 @@ export async function waitForIceGathering(pc, { timeoutMs = 45000, candidateGrac
   };
   const iceErrors = [];
   const safeServerLabel = value => {
-    const match = String(value || "").trim().match(/^(stuns?|turns?):([^?\\s]+)/i);
+    const match = String(value || "").trim().match(/^(stuns?|turns?):([^\s?]+)/i);
     if (!match) return "configured ICE server";
     // Never echo URI query parameters or user-info; TURN URLs may carry sensitive data.
-    return (match[1].toLowerCase() + ":" + match[2].replace(/\\/\\/[^/@]+@/, "//[redacted]@")).slice(0, 120);
+    return (match[1].toLowerCase() + ":" + match[2].replace(/\/\/[^/@]+@/, "//[redacted]@")).slice(0, 120);
   };
   const noCandidatesError = () => {
     const details = iceErrors.length
@@ -76,7 +76,7 @@ export async function waitForIceGathering(pc, { timeoutMs = 45000, candidateGrac
       iceErrors.push({
         code: Number.isFinite(event.errorCode) ? event.errorCode : "unknown",
         server: safeServerLabel(event.url),
-        text: String(event.errorText || "").replace(/[\\r\\n\\t]+/g, " ").slice(0, 160)
+        text: String(event.errorText || "").replace(/[\r\n\t]+/g, " ").slice(0, 160)
       });
     };
     const onStateChange = () => {
