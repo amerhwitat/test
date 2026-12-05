@@ -22,7 +22,7 @@ test("returns immediately when gathering already completed", async () => {
   const pc = new FakePeerConnection();
   pc.addCandidate();
   pc.complete();
-  assert.deepEqual(await waitForIceGathering(pc), { complete: true, timedOut: false, candidateCount: 1 });
+  assert.deepEqual(await waitForIceGathering(pc), { complete: true, timedOut: false, partial: false, candidateCount: 1 });
 });
 
 test("waits for gathering completion and counts candidates", async () => {
@@ -30,14 +30,14 @@ test("waits for gathering completion and counts candidates", async () => {
   const result = waitForIceGathering(pc, { timeoutMs: 100 });
   pc.addCandidate();
   pc.complete();
-  assert.deepEqual(await result, { complete: true, timedOut: false, candidateCount: 1 });
+  assert.deepEqual(await result, { complete: true, timedOut: false, partial: false, candidateCount: 1 });
 });
 
 test("returns a usable partial description when STUN gathering stalls but host candidates exist", async () => {
   const pc = new FakePeerConnection();
   pc.addCandidate();
-  const result = await waitForIceGathering(pc, { timeoutMs: 5 });
-  assert.deepEqual(result, { complete: false, timedOut: true, candidateCount: 1 });
+  const result = await waitForIceGathering(pc, { timeoutMs: 100, candidateGraceMs: 5 });
+  assert.deepEqual(result, { complete: false, timedOut: false, partial: true, candidateCount: 1 });
 });
 
 test("fails with actionable network guidance when no candidates can be gathered", async () => {
@@ -49,4 +49,14 @@ test("rejects a completed gathering cycle with no usable candidates", async () =
   const pc = new FakePeerConnection();
   pc.complete();
   await assert.rejects(waitForIceGathering(pc), /could not gather any usable network candidates/i);
+});
+
+test("does not wait for the full deadline after a usable candidate arrives", async () => {
+  const pc = new FakePeerConnection();
+  const started = Date.now();
+  const resultPromise = waitForIceGathering(pc, { timeoutMs: 500, candidateGraceMs: 5 });
+  pc.addCandidate();
+  const result = await resultPromise;
+  assert.equal(Date.now() - started < 250, true);
+  assert.deepEqual(result, { complete: false, timedOut: false, partial: true, candidateCount: 1 });
 });
