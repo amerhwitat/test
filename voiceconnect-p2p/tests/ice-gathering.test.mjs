@@ -34,6 +34,7 @@ test("waits for gathering completion and counts candidates", async () => {
 
 test("returns a usable partial description when STUN gathering stalls but host candidates exist", async () => {
   const pc = new FakePeerConnection();
+  pc.addCandidate();
   const result = await waitForIceGathering(pc, { timeoutMs: 5 });
   assert.deepEqual(result, { complete: false, timedOut: true, candidateCount: 1 });
 });
