@@ -237,7 +237,7 @@ export function buildIceServerConfig(env = process.env, options = {}) {
   const now = Number.isFinite(options.now) ? options.now : Date.now();
   const makeId = typeof options.makeId === "function" ? options.makeId : randomUUID;
   const configuredStun = String(env.STUN_URL || "stun:stun.l.google.com:19302,stun:stun.cloudflare.com:3478")
-    .split(",").map(value => value.trim()).filter(value => /^stuns?:[^\\s,]+$/i.test(value));
+    .split(",").map(value => value.trim()).filter(value => /^stuns?:[^\s,]+$/i.test(value));
   const iceServers = (configuredStun.length ? configuredStun : [
     "stun:stun.l.google.com:19302",
     "stun:stun.cloudflare.com:3478"
@@ -251,7 +251,7 @@ export function buildIceServerConfig(env = process.env, options = {}) {
     const credential = createHmac("sha1", turnSecret).update(username).digest("base64");
     iceServers.push({ urls: turnUrls, username, credential });
   }
-  return { iceServers, turnConfigured: iceServers.length > 1, credentialTtlSeconds: 3600 };
+  return { iceServers, turnConfigured: turnUrls.length > 0 && turnSecret.length >= 32, credentialTtlSeconds: 3600 };
 }
 
 function profileFor(ws) {
