@@ -61,7 +61,7 @@ The Electron wrapper starts the local signaling/static server and opens the UI. 
 ## Security and operational limitations
 
 - The JSON peer registry is opt-in but stores IP addresses and profile metadata. Do not enable it without clear consent, a retention policy, secure host access and an appropriate privacy notice.
-- The sample room service is not production-authenticated. Room names are not access tokens. Add authentication, room authorization, abuse controls, origin checks, rate limits and TLS termination before public deployment.
+- In production, room joins require a signed, expiring invitation token. Keep the invitation admin secret server-side, use HTTPS/WSS, and configure exact allowed origins, rate limits and abuse monitoring. Development mode permits unsigned room joins only when `NODE_ENV` is not `production`.
 - TURN configuration entered in the browser is session-only; secrets are not persisted.
 - Peer mesh bandwidth increases with participant count; the current room cap is eight and is not a performance guarantee.
 - No automated browser-to-browser, firewall matrix, proxy, or VPN integration test has been executed in this commit.
