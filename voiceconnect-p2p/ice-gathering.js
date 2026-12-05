@@ -19,7 +19,7 @@ export async function waitForIceGathering(pc, { timeoutMs = 45000, candidateGrac
   if (pc.iceGatheringState === "complete") {
     const candidateCount = candidatesInSdp();
     if (!candidateCount) throw noCandidatesError();
-    return { complete: true, timedOut: false, candidateCount };
+    return { complete: true, timedOut: false, partial: false, candidateCount };
   }
 
   return new Promise((resolve, reject) => {
