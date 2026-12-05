@@ -20,7 +20,7 @@ A browser cannot reliably obtain another peer's real IP address from WebRTC: mod
 
 ## IP family and signaling listener
 
-The signaling listener binds to IPv4 `0.0.0.0` by default. Set `HOST=::` in the server environment to opt into an IPv6 listener, or pass an explicit host to the native server launcher. This setting controls the HTTP/WebSocket signaling listener only; WebRTC media ICE may still negotiate IPv4 or IPv6 candidates according to the browser, operating system, network interfaces, STUN/TURN services and firewall policy. It does not claim to force all media traffic to one address family.
+The signaling listener binds to IPv4 `0.0.0.0` by default. Set `HOST=::` in the server environment to opt into an IPv6 listener, or pass an explicit host to the native server launcher. This setting controls the HTTP/WebSocket signaling listener only; WebRTC media ICE may still negotiate IPv4 or IPv6 candidates according to the browser, operating system, network interfaces, STUN/TURN services and firewall policy. It does not claim to force all media traffic to one address family. The network panel can force `iceTransportPolicy=relay` for TURN-only diagnostics; this should be used during acceptance to prove that direct connectivity is not masking a broken relay configuration.
 
 ## Run as a local web app
 
