@@ -2,7 +2,7 @@
 
 A standard-library Tkinter GUI and source inventory for Python code found in the default branches of repositories accessible to the connected GitHub account.
 
-## Run
+## Run the catalog GUI
 
 ```bash
 python3.14 main.py
@@ -10,11 +10,30 @@ python3.14 main.py
 
 Tkinter must be installed with the interpreter. The GUI browses the inventory and opens source repositories; it does not execute arbitrary repository code.
 
+## Collect source files locally
+
+The connected GitHub interface can inventory repository trees, but it cannot bulk-checkout all source files into this destination. Use the included local collection workflow from a checkout of this directory:
+
+```bash
+python3.14 collect_convert.py
+```
+
+This requires Git and access to the listed GitHub repositories (private repositories require working local Git credentials). It copies Python source and common dependency/build metadata into `collected/<repository>/`, preserving paths and project boundaries.
+
+Optional migration and syntax check:
+
+```bash
+python3.14 -m pip install pyupgrade
+python3.14 collect_convert.py --convert --compile-check
+```
+
+Use `--repo REPO_NAME` to process selected repositories, repeatable, and `--refresh` to discard previous local collection/work clones before starting. Results are written to `collection-report.json`.
+
+**Important:** pyupgrade performs syntax-level modernization; it does not port APIs, native extensions, dependencies, or runtime behavior. A successful compile check is not a runtime test. Review each project's license and dependencies, then run its own tests. Do not merge unrelated modules into a monolithic Python file; keep the GUI as a unified launcher/catalog over preserved projects.
+
 ## Inventory status
 
-The inventory was generated from recursive Git trees on 2026-12-05. It counts `.py` files and common dependency/build metadata files in 17 accessible repositories. See `sources.json`.
-
-This is not yet a source-code mirror or a Python 3.14 port. Many repositories have independent dependencies, entry points, native extensions, or runtime assumptions. Source collection and compatibility conversion must preserve project boundaries and be validated per project. The catalog should be refreshed before relying on it as exhaustive.
+The inventory was generated from recursive Git trees on 2026-12-05. It counts `.py` files and common dependency/build metadata files in 17 accessible repositories. See `sources.json`. Refresh it before relying on it as exhaustive.
 
 ## Compatibility policy
 
