@@ -38,20 +38,22 @@ export async function waitForIceGathering(pc, { timeoutMs = 45000, candidateGrac
       cleanup();
       resolve(result);
     };
+    const schedulePartialResult = () => {
+      if (partialTimer !== null || candidateGraceMs < 0) return;
+      partialTimer = setTimeout(() => {
+        const candidateCount = Math.max(eventCandidateCount, candidatesInSdp());
+        if (candidateCount > 0 && pc.iceGatheringState !== "complete") {
+          finish({ complete: false, timedOut: false, partial: true, candidateCount });
+        }
+      }, candidateGraceMs);
+    };
     const onCandidate = event => {
       if (!event.candidate) return;
       eventCandidateCount += 1;
       // A single usable candidate is enough to exchange an initial SDP. Do
       // not make users wait for a slow STUN server to exhaust the full timeout.
       // Later candidates continue to trickle into the refreshed SDP output.
-      if (partialTimer === null && candidateGraceMs >= 0) {
-        partialTimer = setTimeout(() => {
-          const candidateCount = Math.max(eventCandidateCount, candidatesInSdp());
-          if (candidateCount > 0 && pc.iceGatheringState !== "complete") {
-            finish({ complete: false, timedOut: false, partial: true, candidateCount });
-          }
-        }, candidateGraceMs);
-      }
+      schedulePartialResult();
     };
     const onStateChange = () => {
       if (pc.iceGatheringState === "complete") {
@@ -78,6 +80,9 @@ export async function waitForIceGathering(pc, { timeoutMs = 45000, candidateGrac
 
     pc.addEventListener("icecandidate", onCandidate);
     pc.addEventListener("icegatheringstatechange", onStateChange);
+    // Existing SDP candidates can predate listener registration (for example,
+    // when the caller creates an offer before invoking this helper).
+    if (candidatesInSdp() > 0) schedulePartialResult();
     // Close the race where gathering completed between the initial check and
     // listener registration.
     onStateChange();
