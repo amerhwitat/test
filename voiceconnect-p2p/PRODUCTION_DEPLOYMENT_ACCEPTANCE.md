@@ -26,8 +26,9 @@
 - Verify `/api/health` reports `ok:true` and TURN configured.
 - Verify `/api/ice-servers` issues short-lived credentials and never cache/log the credential response.
 - Verify an authorized admin can issue a short-lived invitation; verify unauthorized callers cannot.
-- Verify WSS `/signal` connection, origin rejection and room invitation enforcement.
-- Verify TURN UDP and TCP allocations using authenticated clients from a second network, then verify actual WebRTC relay candidate selection.
+- Verify WSS `/signal` connection, origin rejection, invitation enforcement, WebSocket ping/pong liveness, and client reconnect after an interrupted signaling connection.
+- Verify authenticated federation API access from each configured hub; verify untrusted hubs and short/incorrect federation tokens are rejected; verify opted-out records and unshared IP addresses never cross hub boundaries.
+- Verify TURN UDP and TCP allocations using authenticated clients from a second network, then verify actual WebRTC relay candidate selection. Force relay-only ICE in a test client and confirm the selected candidate pair is `relay` on both ends.
 - Verify coturn relay port range is reachable, firewall rules are narrow, and no unintended container ports are exposed.
 - Verify restart recovery, persistent volume ownership, log rotation, monitoring, backup and restore.
 - Record commit SHA, image digest, domain, UTC test time, sanitized logs and tester sign-off.
