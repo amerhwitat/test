@@ -4,7 +4,7 @@
  * contains candidates; callers must tell users that later candidates may
  * update the description and can be re-copied.
  */
-export async function waitForIceGathering(pc, { timeoutMs = 45000 } = {}) {
+export async function waitForIceGathering(pc, { timeoutMs = 45000, candidateGraceMs = 1500 } = {}) {
   if (!pc || typeof pc.addEventListener !== "function") {
     throw new TypeError("A valid RTCPeerConnection is required.");
   }
@@ -25,8 +25,10 @@ export async function waitForIceGathering(pc, { timeoutMs = 45000 } = {}) {
   return new Promise((resolve, reject) => {
     let settled = false;
     let eventCandidateCount = 0;
+    let partialTimer = null;
     const cleanup = () => {
       clearTimeout(timer);
+      if (partialTimer !== null) clearTimeout(partialTimer);
       pc.removeEventListener("icecandidate", onCandidate);
       pc.removeEventListener("icegatheringstatechange", onStateChange);
     };
@@ -37,7 +39,19 @@ export async function waitForIceGathering(pc, { timeoutMs = 45000 } = {}) {
       resolve(result);
     };
     const onCandidate = event => {
-      if (event.candidate) eventCandidateCount += 1;
+      if (!event.candidate) return;
+      eventCandidateCount += 1;
+      // A single usable candidate is enough to exchange an initial SDP. Do
+      // not make users wait for a slow STUN server to exhaust the full timeout.
+      // Later candidates continue to trickle into the refreshed SDP output.
+      if (partialTimer === null && candidateGraceMs >= 0) {
+        partialTimer = setTimeout(() => {
+          const candidateCount = Math.max(eventCandidateCount, candidatesInSdp());
+          if (candidateCount > 0 && pc.iceGatheringState !== "complete") {
+            finish({ complete: false, timedOut: false, partial: true, candidateCount });
+          }
+        }, candidateGraceMs);
+      }
     };
     const onStateChange = () => {
       if (pc.iceGatheringState === "complete") {
@@ -46,15 +60,15 @@ export async function waitForIceGathering(pc, { timeoutMs = 45000 } = {}) {
           if (!settled) { settled = true; cleanup(); reject(noCandidatesError()); }
           return;
         }
-        finish({ complete: true, timedOut: false, candidateCount });
+        finish({ complete: true, timedOut: false, partial: false, candidateCount });
       }
     };
     const timer = setTimeout(() => {
       const candidateCount = Math.max(eventCandidateCount, candidatesInSdp());
       if (pc.iceGatheringState === "complete" && candidateCount > 0) {
-        finish({ complete: true, timedOut: false, candidateCount });
+        finish({ complete: true, timedOut: false, partial: false, candidateCount });
       } else if (candidateCount > 0) {
-        finish({ complete: false, timedOut: true, candidateCount });
+        finish({ complete: false, timedOut: true, partial: true, candidateCount });
       } else {
         settled = true;
         cleanup();
