@@ -524,12 +524,37 @@ function attachDirectDataChannel(channel){
     catch{console.warn("Invalid direct data-channel message");}
   };
 }
+async function refreshServerIceConfiguration() {
+  try {
+    const response = await fetch("/api/ice-servers", { cache: "no-store" });
+    if (response.ok) {
+      const config = await response.json();
+      if (Array.isArray(config.iceServers) && config.iceServers.length) serverIceServers = config.iceServers;
+    }
+  } catch (error) {
+    // A standalone file/desktop build may have no signaling service. Keep
+    // explicitly configured manual TURN entries and the public STUN fallback.
+    console.warn("Server-issued ICE configuration is unavailable", error);
+  }
+  rtcConfig = { iceServers: [...serverIceServers, ...manualIceServers], iceTransportPolicy };
+  return rtcConfig;
+}
 async function makeDirectPeer(initiator){
+  await refreshServerIceConfiguration();
   if(directPeerConnection)directPeerConnection.close();
   const pc=new RTCPeerConnection(rtcConfig);
   directPeerConnection=pc;
   pc.ontrack=event=>{$("directRemoteVideo").srcObject=event.streams[0];};
-  pc.onconnectionstatechange=()=>directStatus("Direct connection: "+pc.connectionState);
+  pc.onconnectionstatechange=()=>{
+    directStatus("Direct connection: "+pc.connectionState);
+    if(pc.connectionState==="connected")pc.getStats().then(stats=>{
+      const pair=[...stats.values()].find(item=>item.type==="candidate-pair"&&item.state==="succeeded"&&(item.selected||item.nominated));
+      if(!pair)return;
+      const local=stats.get(pair.localCandidateId),remote=stats.get(pair.remoteCandidateId);
+      const route=[local?.candidateType,remote?.candidateType].filter(Boolean).join(" ↔ ");
+      directStatus("Direct connection: connected"+(route?" · "+route:""));
+    }).catch(()=>{});
+  };
   if(initiator)attachDirectDataChannel(pc.createDataChannel("voiceconnect-chat"));
   else pc.ondatachannel=event=>attachDirectDataChannel(event.channel);
   // Reserve a video media section up front so later screen sharing can replace
@@ -610,16 +635,7 @@ function scheduleSignalingReconnect() {
   }, delay);
 }
 async function connectSignaling(){
-  try {
-    const response = await fetch("/api/ice-servers", { cache: "no-store" });
-    if (response.ok) {
-      const config = await response.json();
-      if (Array.isArray(config.iceServers) && config.iceServers.length) {
-        serverIceServers = config.iceServers;
-        rtcConfig = { iceServers: [...serverIceServers, ...manualIceServers], iceTransportPolicy };
-      }
-    }
-  } catch (err) { console.warn("Could not load server ICE configuration", err); }
+  await refreshServerIceConfiguration();
   return new Promise((resolve,reject)=>{
   const scheme=location.protocol==="https:"?"wss:":"ws:";
   const activeSocket=new WebSocket(scheme+"//"+location.host+"/signal");
@@ -773,6 +789,17 @@ $("applyNetworkBtn").addEventListener("click",async()=>{
   iceTransportPolicy=$("icePolicy")?.value==="relay"?"relay":"all";
   rtcConfig={iceServers:[...serverIceServers,...manualIceServers],iceTransportPolicy};
   for(const[id,item]of peerConnections){try{await item.pc.setConfiguration(rtcConfig);await sendPeerOffer(id,item.pc,{iceRestart:true});}catch(err){console.warn(err);}}
+  if(directPeerConnection){
+    try{
+      await directPeerConnection.setConfiguration(rtcConfig);
+      if(directPeerConnection.signalingState==="stable"){
+        await directPeerConnection.setLocalDescription(await directPeerConnection.createOffer({iceRestart:true}));
+        await waitForIceGathering(directPeerConnection);
+        $("directSignalOutput").value=JSON.stringify(directPeerConnection.localDescription);
+        directStatus("Updated ICE offer ready. Send it privately to the other participant.");
+      }
+    }catch(error){directStatus("Could not restart direct ICE: "+error.message);}
+  }
   status("ICE configuration applied",!!roomName);
 });
 if(navigator.mediaDevices?.addEventListener)navigator.mediaDevices.addEventListener("devicechange",refreshDevices);
