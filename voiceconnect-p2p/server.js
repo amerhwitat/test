@@ -297,8 +297,14 @@ wss.on("connection", (ws, req) => {
   ws.on("close", () => leave(ws));
   ws.on("error", () => leave(ws));
 });
+export function resolveListenHost(options = {}, env = process.env) {
+  // Default to IPv4 for predictable LAN/firewall behavior. IPv6 is an explicit
+  // deployment choice via HOST=:: or startServer({ host: "::" }).
+  return options.host || env.HOST || "0.0.0.0";
+}
+
 export function startServer(options = {}) {
-  const host = options.host || process.env.HOST || "0.0.0.0";
+  const host = resolveListenHost(options);
   const listenPort = Number.isInteger(options.port) ? options.port : port;
   return new Promise((resolve, reject) => {
     const onError = (error) => {
