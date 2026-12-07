@@ -58,7 +58,10 @@
       ],
       "category": "Network;InstantMessaging;",
       "maintainer": "VoiceConnect Project",
-      "vendor": "VoiceConnect Project"
+      "vendor": "VoiceConnect Project",
+      "mimeTypes": [
+        "x-scheme-handler/voiceconnect-p2p"
+      ]
     },
     "mac": {
       "target": [
