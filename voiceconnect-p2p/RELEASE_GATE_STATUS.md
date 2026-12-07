@@ -1,3 +1,17 @@
+# Latest CI evidence — 2026-12-07
+
+Candidate source commit: `af2047ee3ba9163874893bf24a2b62ec1f5c2c08`.
+
+- [Cross-platform Electron validation #47668471506](https://github.com/amerhwitat/test/actions/runs/47668471506): PASS on Windows, Linux and macOS. Windows base, Direct3D 11 and OpenGL package checks, MSI install/uninstall smoke tests, packaged GUI startup and input smoke checks completed successfully; Linux and macOS package jobs completed successfully.
+- [Python/Web/Aurora tests #47668470651](https://github.com/amerhwitat/test/actions/runs/47668470651): PASS — Node/Web, native Aurora smoke test, Python 3.8 and Python 3.14.
+- [Security analysis #47668470633](https://github.com/amerhwitat/test/actions/runs/47668470633): PASS — CodeQL, dependency audit, secret scan and SBOM generation.
+- Preview artifacts from cross-platform run #47668471506: [Linux desktop](https://github.com/amerhwitat/test/actions/runs/47668471506/artifacts/15995024660), [macOS desktop](https://github.com/amerhwitat/test/actions/runs/47668471506/artifacts/15995404544), [Windows base desktop](https://github.com/amerhwitat/test/actions/runs/47668471506/artifacts/15995643013), [Windows Direct3D 11](https://github.com/amerhwitat/test/actions/runs/47668471506/artifacts/15995732831), [Windows OpenGL](https://github.com/amerhwitat/test/actions/runs/47668471506/artifacts/15995862428), [native chat clients](https://github.com/amerhwitat/test/actions/runs/47668471506/artifacts/15994968608), [browser extensions](https://github.com/amerhwitat/test/actions/runs/47668471506/artifacts/15995930389).
+- These are unsigned, temporary CI preview artifacts. The successful CI jobs do not establish installation acceptance on independently administered physical computers, successful calls across independent networks, TURN-only operation, production deployment, signing/notarization, or an independent security review.
+
+Release decision remains **BLOCKED — preview only; not production-certified**. Keep PR #8 draft and unmerged until two-physical-device network acceptance, independent security review, signing/notarization and live production signaling/TURN acceptance are complete.
+
+---
+
 ## Latest candidate evidence — source commit de8e1ec25cf936d71baf060b3e3e3502b3aaff60 (2026-12-04)
 
 This source candidate adds rate-limited opt-in peer-directory search, consent-aware IP retention/revocation, and safe avatar rendering in search results.
