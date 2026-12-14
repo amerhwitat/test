@@ -12,6 +12,12 @@
       "name": "Pasted text.txt",
       "source": "research attachment",
       "note": "Research notes sanitized; key-like hex and public addresses redacted."
+    },
+    {
+      "name": "CHIMERA_MODEL_KNOWLEDGE.md",
+      "source": "assistant-authored curated reference notes (automatically appended at training time)",
+      "characters": 0,
+      "redactions": {}
     }
   ],
   "excluded_sources": [
@@ -52,5 +58,6 @@
   "purpose": "safe local character-level RNN training with curated assistant-authored technical reference notes",
   "model_authored_knowledge_provenance": "Readable assistant-authored technical reference notes; not ChatGPT proprietary training data or model weights.",
   "model_authored_knowledge_file": "knowledge_base/CHIMERA_MODEL_KNOWLEDGE.md",
-  "exclusions_policy": "No private-key/WIF/mnemonic values, candidate-key prediction files, or address lists are language-model targets."
+  "exclusions_policy": "No private-key/WIF/mnemonic values, candidate-key prediction files, or address lists are language-model targets.",
+  "model_authored_knowledge_included_at_training": true
 }
