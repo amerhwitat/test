@@ -16,7 +16,7 @@ BTC_API = "https://mempool.space/api"
 CHAINS = {
     "Ethereum": {"chain_id": 1, "symbol": "ETH", "api": "https://eth.blockscout.com/api/v2", "rpc": "https://ethereum-rpc.publicnode.com"},
     "Optimism": {"chain_id": 10, "symbol": "ETH", "api": "https://optimism.blockscout.com/api/v2", "rpc": "https://optimism-rpc.publicnode.com"},
-    "BNB Smart Chain": {"chain_id": 56, "symbol": "BNB", "api": "https://bnb.blockscout.com/api/v2", "rpc": "https://bsc-rpc.publicnode.com"},
+    "BNB Smart Chain": {"chain_id": 56, "symbol": "BNB", "api": None, "rpc": "https://bsc-dataseed.bnbchain.org"},
     "Polygon": {"chain_id": 137, "symbol": "POL", "api": "https://polygon.blockscout.com/api/v2", "rpc": "https://polygon-bor-rpc.publicnode.com"},
     "Arbitrum One": {"chain_id": 42161, "symbol": "ETH", "api": "https://arbitrum.blockscout.com/api/v2", "rpc": "https://arbitrum-one-rpc.publicnode.com"},
     "Base": {"chain_id": 8453, "symbol": "ETH", "api": "https://base.blockscout.com/api/v2", "rpc": "https://base-rpc.publicnode.com"},
@@ -92,6 +92,14 @@ def inspect_evm_address(chain_name: str, address: str) -> dict:
         raise ValueError("Unsupported EVM network")
     address = _valid_evm(address)
     cfg = CHAINS[chain_name]
+    if not cfg.get("api"):
+        wei = int(_rpc(cfg["rpc"], "eth_getBalance", [address, "latest"]), 16)
+        return {"chain": chain_name, "chain_id": cfg["chain_id"], "address": address,
+                "asset": cfg["symbol"], "balance_wei": str(wei),
+                "balance": str(Decimal(wei) / Decimal(10**18)), "token_balances": [],
+                "token_transfers": [], "tx_count": None, "transactions": [],
+                "history_available": False, "provider": "BNB Chain official public JSON-RPC",
+                "read_only": True}
     data = _get_json(f"{cfg['api']}/addresses/{address}")
     wei = int(data.get("coin_balance") or "0")
     tokens = []
