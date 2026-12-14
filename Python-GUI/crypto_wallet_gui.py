@@ -58,6 +58,9 @@ class CryptoWalletGUI(tk.Tk):
         p=ROOT/"collected"/x["repo"]/x["path"]
         if not p.is_file():
             messagebox.showinfo("Not collected",f"Run collect_convert.py first. Expected file:\n{p}");return
+        if x.get("risk") == "restricted":
+            messagebox.showwarning("Execution blocked", "This source is classified as private-key or credential-recovery tooling. The launcher will not execute it.")
+            return
         if not messagebox.askyesno("Run source",f"Run this Python file?\n{p}\n\nReview it first; source code may perform network or filesystem actions."):return
         try: subprocess.Popen([sys.executable,str(p)],cwd=str(p.parent))
         except OSError as exc:messagebox.showerror("Launch failed",str(exc))
