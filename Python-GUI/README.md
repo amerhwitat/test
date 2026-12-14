@@ -33,3 +33,12 @@ Never enter wallet seeds or keys controlling funds. No real wallet secrets are u
 Import CSV files with `address`/`public_address`, optional `public_key`/`public_key_hex`, and optional `private_key`/`private_key_hex`; or TXT files with one public address per line. Supplied keys are checked by exact forward derivation, and supplied public keys are checked against addresses and private keys where available. Reports never include private-key values.
 
 The balance monitor queries the public read-only mempool.space address API and reports confirmed plus mempool net balance. It has no wallet signing, private-key guessing, transaction creation, or transfer functionality. Use it only for addresses you are authorized to monitor. Public explorer availability and rate limits apply.
+
+
+## Imported ZIP utilities and assets
+
+The Imported Utilities tab consolidates address-to-scriptPubKey conversion (Base58Check, Bech32 and Bech32m), decoded-transaction public-key extraction, and the historical-period taxonomy from the supplied ZIP. The main-window app icon is sourced from the user's ChimeraIIOS repository under GPL-3.0-or-later.
+
+Source inventory: hex-segwit-converter.py and gen-hex.py contribute address conversion; copilot_gui_3.py / copilot_gui_2.py contribute public transaction-key extraction; historical_periods.py contributes the chronology catalog. The overlapping c001-c007 and other neural experiments are represented by the existing sanitized GRU research tab.
+
+Private-key generation/search, candidate-key prediction, local WIF/key matching, signing and transfer paths are intentionally not exposed. Key-like/address/prediction datasets are not model training targets. The app does not guess or recover unknown private keys, create/sign transactions, or transfer/sweep funds.

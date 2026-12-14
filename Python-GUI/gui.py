@@ -8,20 +8,21 @@ from tkinter import ttk,filedialog,messagebox
 from core import audit_csv,derive_addresses
 from bulk_audit import audit_dataset, check_balances
 from training import train, prepare_corpus
+from imported_tools import address_to_scriptpubkey, extract_public_keys_from_tx, HISTORICAL_PERIODS
 RESOURCE=Path(getattr(sys,'_MEIPASS',Path(__file__).resolve().parent))
 ROOT=Path.home()/'ChimeraPythonGUIData' if getattr(sys,'frozen',False) else Path(__file__).resolve().parent
 ROOT.mkdir(parents=True,exist_ok=True)
 class App(tk.Tk):
  def __init__(self):
-  super().__init__();self.title('Chimera Python-GUI | Crypto Research Studio');self.geometry('1080x760');self.minsize(850,620)
+  super().__init__();self.title('Chimera Python-GUI | Crypto Research Studio');self.geometry('1120x800');self.minsize(900,650);self.icon_cache={};self._set_app_icon()
   self.status=tk.StringVar(value='Ready — local processing');self.key=tk.StringVar();self.csv=tk.StringVar();self._ui()
  def _ui(self):
   top=ttk.Frame(self,padding=14);top.pack(fill='x');ttk.Label(top,text='CHIMERA PYTHON-GUI',font=('Segoe UI',18,'bold')).pack(anchor='w');ttk.Label(top,text='Unified repository tools · cryptographic test-vector audit · synthetic GRU research').pack(anchor='w')
   nb=ttk.Notebook(self);nb.pack(fill='both',expand=True,padx=14,pady=8)
   self.tabs={}
-  for name in ['Overview','Repositories','Crypto Sources','Collect Sources','CSV Audit','Address Derivation','Bulk Address Audit','Smart Model']:
+  for name in ['Overview','Repositories','Crypto Sources','Collect Sources','CSV Audit','Address Derivation','Bulk Address Audit','Imported Utilities','Smart Model']:
    f=ttk.Frame(nb,padding=14);nb.add(f,text=name);self.tabs[name]=f
-  self._overview();self._repos();self._sources();self._collector();self._audit();self._derive();self._bulk();self._rnn()
+  self._add_toolbar(top,nb);self._overview();self._repos();self._sources();self._collector();self._audit();self._derive();self._bulk();self._imported_tools();self._rnn()
   ttk.Label(self,textvariable=self.status,relief='sunken',anchor='w',padding=6).pack(fill='x',side='bottom')
  def _overview(self):
   f=self.tabs['Overview'];ttk.Label(f,text='One desktop application for the Python-GUI project',font=('Segoe UI',16,'bold')).pack(anchor='w')
@@ -139,6 +140,58 @@ class App(tk.Tk):
     self.status.set(f'Balance lookup complete — {len(nonzero)} non-zero addresses saved')
    self.after(0,done)
   except Exception as e:self.after(0,lambda:messagebox.showerror('Balance lookup failed',str(e)))
+
+ def _set_app_icon(self):
+  try:
+   image=tk.PhotoImage(file=str(RESOURCE/'assets'/'icons'/'app.png'))
+   self.iconphoto(True,image);self.icon_cache['app']=image
+  except Exception:pass
+ def _add_toolbar(self,parent,notebook):
+  bar=ttk.Frame(parent);bar.pack(fill='x',pady=(8,0))
+  for tab,label in [('Collect Sources','🗂 Collect'),('CSV Audit','🛡 Audit'),('Imported Utilities','⚙ Address tools'),('Smart Model','🧠 Smart Model')]:
+   ttk.Button(bar,text=label,command=lambda name=tab:notebook.select(self.tabs[name])).pack(side='left',padx=(0,7))
+ def _imported_tools(self):
+  f=self.tabs['Imported Utilities']
+  ttk.Label(f,text='Utilities consolidated from the supplied Python/BTC ZIP',font=('Segoe UI',14,'bold')).pack(anchor='w')
+  ttk.Label(f,text='Convert public Bitcoin addresses to scriptPubKey hex; extract curve-validated public keys from decoded transaction JSON; browse the historical-period taxonomy.',wraplength=950).pack(anchor='w',pady=(4,8))
+  ttk.Label(f,text='Address list: one mainnet address per line, or paste decoded transaction JSON').pack(anchor='w')
+  self.utility_input=tk.Text(f,height=8,wrap='none');self.utility_input.pack(fill='x',pady=4)
+  controls=ttk.Frame(f);controls.pack(fill='x',pady=5)
+  ttk.Button(controls,text='Address to scriptPubKey',command=self._convert_scripts).pack(side='left',padx=(0,6))
+  ttk.Button(controls,text='Extract public keys from transaction JSON',command=self._extract_tx_keys).pack(side='left',padx=6)
+  ttk.Button(controls,text='Historical periods',command=self._show_periods).pack(side='left',padx=6)
+  ttk.Button(controls,text='Export output...',command=self._export_utility_output).pack(side='right')
+  ttk.Label(f,text='Only public transaction data is processed; private-key extraction is not implemented.').pack(anchor='w',pady=(8,3))
+  self.utility_output=tk.Text(f,height=18,wrap='word');self.utility_output.pack(fill='both',expand=True)
+ def _set_utility_output(self,value):
+  self.utility_output.delete('1.0','end');self.utility_output.insert('end',value)
+ def _convert_scripts(self):
+  lines=[x.strip() for x in self.utility_input.get('1.0','end').splitlines() if x.strip()];results=[]
+  for address in lines:
+   try:results.append(f'OK  {address}  {address_to_scriptpubkey(address)}')
+   except Exception as exc:results.append(f'ERROR  {address}  {exc}')
+  self._set_utility_output('\n'.join(results) if results else 'Paste one or more public addresses first.')
+ def _extract_tx_keys(self):
+  raw=self.utility_input.get('1.0','end').strip()
+  try:
+   tx=json.loads(raw)
+   if isinstance(tx,list):
+    results=[]
+    for item in tx:
+     if isinstance(item,dict):
+      txid,keys=extract_public_keys_from_tx(item);results.append({'txid':txid,'public_keys':keys})
+   else:
+    txid,keys=extract_public_keys_from_tx(tx);results=[{'txid':txid,'public_keys':keys}]
+   self._set_utility_output(json.dumps(results,indent=2))
+  except Exception as exc:messagebox.showerror('Transaction JSON error',str(exc))
+ def _show_periods(self):
+  self._set_utility_output(json.dumps(HISTORICAL_PERIODS,indent=2,ensure_ascii=False))
+ def _export_utility_output(self):
+  data=self.utility_output.get('1.0','end').strip()
+  if not data:return
+  path=filedialog.asksaveasfilename(defaultextension='.txt',filetypes=[('Text','*.txt'),('JSON','*.json')])
+  if path:Path(path).write_text(data+'\n',encoding='utf-8');self.status.set('Imported utility output exported')
+
  def _rnn(self):
   f=self.tabs['Smart Model']
   self.corpus_path=RESOURCE/'data'/'training_corpus.txt'
