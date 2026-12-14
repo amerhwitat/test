@@ -14,22 +14,27 @@ ALIASES = {
 }
 def _norm(value):
     return re.sub(r"[^a-z0-9]+","_",str(value or "").strip().lower()).strip("_")
+def _is_secret_header(header):
+    name=_norm(header)
+    return (name in ALIASES["private_key"] or
+            ("private" in name and ("key" in name or "wif" in name)) or
+            "secret" in name or "mnemonic" in name or "seed_phrase" in name or
+            name.endswith("_wif"))
 def _field_map(headers):
     mapped={}
     for original in headers:
         name=_norm(original)
+        if _is_secret_header(original):
+            mapped.setdefault("private_key",original)
+            continue
         for kind,names in ALIASES.items():
-            is_secret = kind=="private_key" and (
-                ("private" in name and ("key" in name or "wif" in name)) or
-                "secret" in name or "mnemonic" in name or "seed_phrase" in name
-            )
-            if name in names or is_secret:
+            if kind!="private_key" and name in names:
                 mapped.setdefault(kind,original)
                 break
     return mapped
 
 def _discard_secret_cells(headers, data):
-    secret_indexes={i for i,header in enumerate(headers) if _norm(header) in ALIASES["private_key"]}
+    secret_indexes={i for i,header in enumerate(headers) if _is_secret_header(header)}
     if not secret_indexes: return data
     return [[("" if i in secret_indexes else value) for i,value in enumerate(row)] for row in data]
 
@@ -153,7 +158,7 @@ def inspect_wallet_dataset(path):
     for index,values in enumerate(raw_rows,2 if has_header else 1):
         # Secret column cells have already been discarded; do not copy them into reports.
         row={headers[i]:values[i] if i<len(values) else ""
-             for i in range(len(headers)) if _norm(headers[i]) not in ALIASES["private_key"]}
+             for i in range(len(headers)) if not _is_secret_header(headers[i])}
         def get(kind):
             original=fields.get(kind)
             return str(row.get(original,"") or "").strip() if original else ""
