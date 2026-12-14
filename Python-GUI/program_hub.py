@@ -212,7 +212,7 @@ class ProgramHub(tk.Tk):
             f'Risk/review: {risk}\n'
             f'Local source: {local}\n\n'
             f'{item.get("description", "Discovered Python entry point.")}\n\n'
-            f"GitHub: {url}\\n\\n"
+            f"GitHub: {url}\n\n"
             "Execution runs local source code. Review the source and its dependencies before running. "
             "Private-key guessing, credential cracking and brute-force tools are blocked by this launcher."
         )
