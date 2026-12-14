@@ -1,43 +1,105 @@
-# Chimera Model Knowledge Base
+# Chimera Technical Knowledge Base
 
-**Provenance:** Assistant-authored curated technical notes prepared for this application on 2026-12-15. This is not ChatGPT's proprietary training corpus, model weights, or a live-web research export.
+**Provenance:** Assistant-authored educational reference notes prepared for this application. This is not ChatGPT's proprietary training corpus, hidden model weights, or private training data. These notes are a readable study resource, not a replacement for current standards or security review.
 
-## Python application architecture
+## 1. Cryptography foundations
 
-Separate a desktop application into presentation, domain logic, persistence and external-service adapters. GUI callbacks should validate input and delegate work to testable functions. Keep long-running tasks off the UI thread; report progress through the toolkit's supported event or queue mechanism. Do not update widgets directly from background threads unless the GUI toolkit explicitly supports it.
+Cryptographic systems support confidentiality, integrity, authentication, key agreement and authorization. These are distinct goals. Encryption hides information; a message authentication code or digital signature detects unauthorized modification; authentication establishes an identity or key-possession claim; authorization determines permitted actions. A secure protocol also needs correct serialization, state handling, error behavior, key management and replay protection where applicable.
 
-Use type hints, narrow functions, explicit error handling and dependency injection. For imports, enforce file-size limits, validate schemas, reject path traversal and write exports atomically. Never execute imported Python files merely to inspect their capabilities; static parsing and view-only browsing are safer defaults.
+### Entropy and key lifecycle
+Secret keys and security tokens require values from a cryptographically secure random-number generator (CSPRNG). Do not substitute timestamps, ordinary pseudorandom generators, repeated patterns, human-selected phrases or model predictions. A nonce may need uniqueness or unpredictability depending on the construction; a salt is normally public and unique. Key lifecycle includes generation, provisioning, storage, access control, rotation, backup, revocation and secure destruction. Never place private keys, WIFs, seed phrases or credentials in logs, source control, screenshots, telemetry or training data.
 
-## Machine-learning training and evaluation
+### Hashes and password storage
+A cryptographic hash maps arbitrary-length input to a fixed-size digest. Important properties include preimage resistance, second-preimage resistance and collision resistance. Hashes are not encryption and have no decryption key. SHA-2 and SHA-3 are general-purpose hash families; BLAKE2 and BLAKE3 are other designs. Password storage is different: use a password-hashing/KDF scheme such as Argon2id, scrypt or a policy-compliant PBKDF2 configuration with a unique salt and recorded parameters. A fast general-purpose hash alone is not a password-storage scheme.
 
-Document dataset provenance, preprocessing, exclusions, redactions, random seeds, software versions, hyperparameters and checkpoint hashes. Keep raw data separate from normalized training data. Training loss measures fit to the training objective; it does not establish usefulness, safety or generalization.
+### Symmetric encryption
+Symmetric algorithms use a shared secret key. AES and ChaCha20 are common primitives. Prefer authenticated-encryption constructions such as AES-GCM or ChaCha20-Poly1305 when their requirements are met. Authentication tags must be verified; reject modified ciphertext. Nonce/IV requirements are construction-specific. Reusing a nonce with a key in GCM or ChaCha20-Poly1305 can be catastrophic. Associated data authenticates metadata without encrypting it.
 
-Use held-out validation data. For classifiers, report confusion matrix, precision, recall, F1 and balanced accuracy in addition to accuracy. Accuracy can conceal poor minority-class performance. Repeat evaluation across seeds when practical. Synthetic test data is useful for controlled experiments, but synthetic-only scores do not establish performance on real systems. A detector may learn artifacts of its synthetic generator rather than the intended underlying property.
+### Public-key cryptography and signatures
+Asymmetric systems use related public and private keys. Key encapsulation or key agreement establishes shared secrets; digital signatures authenticate messages or authorization statements. ECDSA, EdDSA and RSA are distinct signature families with different parameters and encoding rules. The exact bytes being signed matter: serialization, domain separation, canonicalization and protocol-specific hashing must be correct. A public key is designed to be shared; it does not reveal the private key. A blockchain address is not an encrypted private key.
 
-A checkpoint should record its architecture version, vocabulary/tokenizer, training configuration, corpus manifest and evaluation report. Load only trusted local checkpoints and validate expected tensor shapes. Do not load untrusted serialized model files.
+### PKI and TLS
+Public Key Infrastructure binds keys to identities through certificates and trust anchors. Validation includes chain signatures, validity periods, name constraints, key usage, extended key usage, revocation policy and identity/hostname matching. TLS provides authenticated key establishment and protected records when correctly configured. Use maintained libraries, modern protocol versions and strict certificate/hostname verification. Do not disable verification to suppress errors.
 
-## Cryptography and wallet software
+### Encoding and serialization
+Hex, Base64, Base58, Base58Check, Bech32 and Bech32m are encodings, not encryption. Checksums detect some errors but do not prove ownership. Validate character set, length, prefix, checksum variant, version, network and payload length. Avoid permissive fallback parsing and ambiguous encodings.
 
-A public key is intended to be shared; a private key is secret. Never log, upload, guess, reconstruct or train on private keys, seed phrases or wallet credentials. A wallet address is an encoded identifier derived through protocol-specific operations; it is not an encrypted private key.
+## 2. Bitcoin and blockchain engineering
 
-Bitcoin legacy address forms use Base58Check. SegWit addresses use Bech32 or Bech32m depending on witness version. Validation must check the human-readable prefix, character set, checksum, witness version and witness-program length. A string that resembles an address is not necessarily valid. ScriptPubKey derivation must respect the address type and network.
+Bitcoin uses secp256k1 for common public-key operations. A valid private scalar is selected from the curve's allowed range using secure randomness; scalar multiplication derives a public point. Address creation then follows protocol-specific hashing, versioning, witness and checksum rules. Reversing this process to recover a private scalar from a public key is not a practical recovery method.
 
-Public-key parsing should validate encoding and curve membership with a maintained cryptographic library. Public keys and transaction data do not reveal their corresponding private keys. Private-key generation requires a cryptographically secure random-number generator and correct scalar-range checks. Do not use timestamps, ordinary pseudorandom generators, repeated byte patterns or model predictions as secret material.
+Legacy P2PKH/P2SH addresses use Base58Check. SegWit v0 uses Bech32; Taproot witness v1 uses Bech32m. ScriptPubKey derivation depends on decoded address type and network. Validate the human-readable part, checksum variant, witness version and witness-program length; do not infer everything from a prefix.
 
-A weak-randomness detector can flag statistical anomalies only within the distributions on which it was trained and evaluated. It cannot prove that a key is safe or unsafe, and it cannot recover private keys from addresses.
+Transactions spend unspent transaction outputs (UTXOs) and create new outputs. Inputs reference previous outputs; outputs contain value and locking scripts. Fees are generally input value minus output value. Confirmations represent block inclusion; mempool status is provisional. A public address balance is an indexer's view of associated outputs, not necessarily a complete wallet balance across scripts, accounts or chains.
 
-## Blockchain public-data auditing
+Proof of Work makes block production costly and supports consensus under protocol assumptions. Full nodes validate blocks and transactions independently. Difficulty adjustment, block weight, transaction relay, fee markets and reorganization behavior are separate protocol topics. An explorer API is a data service, not a consensus authority.
 
-Distinguish confirmed chain data, mempool observations, cached values and unavailable responses. A displayed balance is based on the queried chain view and may be delayed or incomplete. Public explorer APIs are untrusted external input: apply timeouts, bounded retries, JSON schema checks and numeric-range validation. Display the data source and observation time.
+Wallets manage key material, derivation paths, scripts, transaction construction, signing and backup. HD wallets derive structured key trees from seed material under standardized schemes. Seed phrases encode entropy and checksum and are highly sensitive secrets. Never request, store, upload or train on a real seed phrase. Bulk public-address queries can reveal relationships and user interests to the explorer provider; explain privacy implications and query only addresses the user is authorized to inspect. Use testnet or regtest for development.
 
-Never send private keys, seed phrases, wallet files or authentication secrets to a block explorer. Bulk address queries can reveal user interests and wallet relationships to the API provider; explain privacy implications before use.
+Smart-contract platforms add programmable state transitions, virtual machines, gas/resource metering, account models and token standards. Security review considers reentrancy, access control, arithmetic assumptions, oracle dependencies, front-running, denial of service and upgrade authority. Unit tests are not a security audit.
 
-## Secure engineering and GUI quality
+## 3. CNN — convolutional neural networks
 
-Use least privilege, secure defaults, explicit consent for network access and clear separation between read-only inspection and state-changing operations. Do not silently sign, broadcast, sweep funds or export secrets. Mask sensitive values and exclude them from logs, crash reports and telemetry.
+A convolutional neural network applies learned local filters across spatial or temporal dimensions. In images, early filters may respond to edges and textures; deeper layers combine local features. Common blocks include convolution, activation, normalization, pooling/striding, residual paths and a task-specific head.
 
-Keep the interface responsive, accessible and keyboard navigable. Use clear labels, predictable focus behavior, inline validation and non-blocking progress. Confirm destructive actions and provide reversible operations where possible. Errors should explain the failed operation without exposing secrets.
+Kernel size controls local receptive field; stride controls movement; padding controls boundaries; dilation expands receptive field. Channel count controls feature width. Depthwise-separable convolution can reduce compute. A one-dimensional CNN treats time or token position as its spatial axis. For next-token prediction, use causal padding so a position cannot see future tokens. For classification of an already observed sequence, non-causal convolutions can be appropriate.
 
-## Dataset governance
+CNNs are used in image classification, object detection, segmentation, inspection, spectrogram analysis and time-series classification. They can be efficient and parallelizable, but long-range dependencies may require deeper receptive fields, dilation, attention or hybrid architectures.
 
-Exclude credentials, private keys, seed phrases and personal data without a lawful basis. Redact secrets before corpus assembly and record counts without retaining matched values. Keep an exclusion manifest for auditability. Do not describe a small local model as a general-purpose assistant; document its narrow task, limitations and known failure modes.
+## 4. RNN, LSTM and GRU
+
+A recurrent neural network processes a sequence while maintaining a hidden state. The state is updated using the current input and prior state. This models order and temporal context, but vanilla RNNs can suffer vanishing or exploding gradients over long sequences.
+
+Long Short-Term Memory (LSTM) networks add input, forget and output gates plus a cell state. Gated Recurrent Units (GRUs) use update and reset gates with a simpler state structure. LSTMs and GRUs often learn longer dependencies more reliably than vanilla RNNs, although recurrent computation is sequential and can limit parallelism.
+
+For character/token language modeling, inputs are shifted to predict the next symbol. Teacher forcing trains on ground-truth previous tokens; generation feeds predictions back into the next step. Vocabularies map symbols to IDs. Padding/masking must prevent padded positions affecting loss. Sequence splits should respect time/source boundaries to prevent leakage.
+
+RNNs are used in time-series forecasting, event streams, speech/sensor processing, sequence classification and compact language models. Hidden-state compression can limit very long context.
+
+## 5. CNN vs RNN and hybrid designs
+
+CNNs emphasize local patterns and process positions in parallel; RNNs propagate a state through sequence order. CNNs can suit short fixed-window pattern detection; recurrent models can suit ordered streams with evolving state. Hybrid models can use convolution for local feature extraction and recurrence for temporal aggregation. Choose based on data shape, latency, interpretability, deployment hardware and controlled benchmarks—not fashion.
+
+## 6. Transformers and attention
+
+Transformers use attention to combine information across positions. Self-attention computes query-key compatibility scores and uses them to weight value vectors. Multi-head attention learns multiple relation subspaces. Positional encodings represent order; feed-forward blocks, residual connections, normalization and masks complete common architectures. Causal masks prevent future-token leakage during autoregressive generation.
+
+Transformers parallelize training across sequence positions more effectively than recurrence, but attention memory/compute can grow quickly with sequence length. Retrieval-augmented generation supplies external documents at inference time; it does not automatically retrain model weights or guarantee that retrieved sources are correct. Inspect and cite evidence.
+
+## 7. Machine-learning workflow and evaluation
+
+Define the task and target before collecting data. Establish a simple baseline. Audit labels, duplicates, leakage, missing values, licensing and class imbalance. Split data before fitting transforms. Fit normalization, tokenization and feature selection only on training data; apply learned transforms to validation/test sets.
+
+Use validation data for model selection and preserve a final test set for one-time evaluation. Leakage can arise from duplicate windows, shared entities across splits, future timestamps, preprocessing on all data or labels encoded in filenames. Overfitting means learning training-specific detail; underfitting means insufficient model capacity or training.
+
+For classification, report accuracy, precision, recall, F1, balanced accuracy, confusion matrix and calibration where relevant. Precision is the fraction of positive predictions that are correct; recall is the fraction of actual positives found. Balanced accuracy averages class recalls. For regression, consider MAE/RMSE and task-specific costs. Compare simple baselines and ablations; repeat across seeds where feasible.
+
+Training loss measures fit to an objective, not factuality or real-world utility. Synthetic validation scores apply only to the tested generator distributions. A model may learn artifacts of a synthetic generator rather than the intended property. Document data provenance, preprocessing, redactions, random seeds, software versions, hyperparameters, model architecture and checkpoint hashes.
+
+## 8. Python and software architecture
+
+Separate presentation, domain logic, persistence, external-service adapters and model code. Use type hints, small functions, explicit exceptions and testable boundaries. Keep training/network tasks off the GUI thread. In Tkinter, schedule UI updates through the main event loop; do not mutate widgets from worker threads.
+
+Treat ZIP/text imports as untrusted. Enforce file-size limits, reject path traversal, validate encoding/schema, avoid executing imported Python scripts and write exports atomically. Use subprocess argument arrays rather than shell interpolation. Keep secrets out of logs/configuration. Pin or constrain dependencies and record build versions. Build executables on native target OS runners; source tests alone do not prove a packaged executable works.
+
+## 9. Operating systems, networking and databases
+
+Operating systems manage processes, threads, memory, filesystems, devices, scheduling, permissions and isolation. Understand user/kernel boundaries, virtual memory, synchronization, deadlocks, IPC and crash recovery. Networking includes IP addressing, routing, TCP reliability, UDP datagrams, DNS, TLS, HTTP semantics, timeouts and congestion. Databases require transactions, isolation, durability, indexes, query planning, backups, migrations and access control.
+
+Network clients need bounded timeouts/retries with backoff, schema/range validation and clear stale/unavailable states. A successful HTTP response does not guarantee a valid or trustworthy payload. Persistent application state should be versioned and recoverable.
+
+## 10. Cybersecurity and secure development
+
+Threat modeling identifies assets, trust boundaries, adversaries and attack surfaces. Apply least privilege, defense in depth, secure defaults, input validation, output encoding, dependency review and incident-response planning. Authentication is not authorization. Encryption does not replace access control. A vulnerability scanner is not a substitute for code review, penetration testing or secure design.
+
+For wallet tools, default to read-only inspection. Keep private-key guessing/recovery, seed discovery, signing, broadcasting and sweeping outside this research application. Do not infer secrets from public addresses or public keys.
+
+## 11. Data engineering, statistics and scientific computing
+
+Pipelines should be deterministic, observable, restartable and auditable. Track source, schema, transformations, row counts, exclusions, redactions and checksums. Distinguish missing from zero; validate units, time zones, encoding and numeric ranges. Scientific computing requires probability, statistical uncertainty, linear algebra, vectorization, floating-point precision and overflow awareness.
+
+## 12. HCI, accessibility and responsible model use
+
+Interfaces need clear hierarchy, labels, keyboard navigation, visible focus, scalable text, sufficient contrast and non-blocking progress. Icons need text labels or accessible names. Avatars are decorative and are not authentication. Provide a neutral default avatar.
+
+The bundled Chimera models are compact educational research models, not general-purpose assistants. The text models learn character-level statistical patterns; CNN/GRU classifiers use controlled synthetic byte patterns. Their metrics do not prove real-world key safety, production entropy quality or detection of arbitrary weak random generators. They cannot recover private keys from addresses. Treat model outputs as research signals requiring independent verification.
