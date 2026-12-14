@@ -42,7 +42,7 @@ def derive_addresses(keyhex):
     if not 1<=scalar<ORDER: raise ValueError('Private key outside secp256k1 range')
     pub=PrivateKey(secret).public_key
     c=pub.format(compressed=True); u=pub.format(compressed=False); hc=hash160(c)
-    nested_script=b'\\x00\\x14'+hc
+    nested_script=b'\x00\x14'+hc
     return {'compressed_p2pkh':base58check(0,hc),
             'uncompressed_p2pkh':base58check(0,hash160(u)),
             'nested_segwit_p2sh_p2wpkh':base58check(5,hash160(nested_script)),
