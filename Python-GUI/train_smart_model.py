@@ -4,7 +4,7 @@ from pathlib import Path
 from training import train
 def main():
  root=Path(__file__).resolve().parent;p=argparse.ArgumentParser()
- p.add_argument("--corpus",default=str(root/"data"/"training_corpus.txt"));p.add_argument("--epochs",type=int,default=10);p.add_argument("--samples-per-class",type=int,default=1024);p.add_argument("--output-dir",default=str(root/"models"))
+ p.add_argument("--corpus",default=str(root/"data"/"training_corpus.txt"));p.add_argument("--epochs",type=int,default=5);p.add_argument("--samples-per-class",type=int,default=1024);p.add_argument("--output-dir",default=str(root/"models"))
  a=p.parse_args();out=Path(a.output_dir);out.mkdir(parents=True,exist_ok=True)
  def cb(i,n,loss):print(f"epoch {i}/{n} loss={loss:.6f}",flush=True)
  model,report=train(cb,a.epochs,a.samples_per_class,a.corpus)
