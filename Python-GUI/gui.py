@@ -526,7 +526,7 @@ class App(tk.Tk):
   self.wallet_uri=tk.StringVar()
   ttk.Entry(f,textvariable=self.wallet_uri,state='readonly').pack(fill='x',pady=4)
   actions=ttk.Frame(f);actions.pack(fill='x')
-  ttk.Button(actions,text='Copy payment URI',command=self._wallet_copy_uri).pack(side='left')
+  ttk.Button(actions,text='Copy payment URI',command=self._wallet_copy_uri).pack(side='left',padx=(0,6))\n  ttk.Button(actions,text='Open in external wallet',command=self._wallet_open_uri).pack(side='left')
   ttk.Label(f,text='Security: this app never asks for seed phrases/private keys, signs transactions, or broadcasts funds. Review and sign payment requests inside your trusted wallet/hardware wallet.',wraplength=940).pack(anchor='w',pady=6)
  def _wallet_inspect(self):
   network=self.wallet_network.get();address=self.wallet_address.get().strip()
