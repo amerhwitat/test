@@ -1,0 +1,4 @@
+numpy>=1.26
+coincurve>=20.0
+torch>=2.2
+pyinstaller>=6.0
