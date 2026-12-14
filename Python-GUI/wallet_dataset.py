@@ -84,6 +84,22 @@ def classify_btc_address(value):
         if address.lower().startswith("bc1"): return _bech32_type(address)
         return _base58_type(address)
     except Exception as exc: return "Invalid / unsupported: "+str(exc)
+def derive_public_addresses(public_key_hex):
+    """Derive standard public Bitcoin address forms from a supplied public key only."""
+    from coincurve import PublicKey
+    from core import hash160, base58check, segwit
+    raw=bytes.fromhex(str(public_key_hex).strip())
+    point=PublicKey(raw)
+    compressed=point.format(compressed=True)
+    uncompressed=point.format(compressed=False)
+    h160=hash160(compressed)
+    redeem=b"\\x00\\x14"+h160
+    return {
+        "compressed_p2pkh":base58check(0,h160),
+        "uncompressed_p2pkh":base58check(0,hash160(uncompressed)),
+        "nested_segwit_p2sh_p2wpkh":base58check(5,hash160(redeem)),
+        "native_segwit_p2wpkh":segwit(h160),
+    }
 def classify_public_key(value):
     text=str(value or "").strip().lower()
     if not text: return "Missing"
@@ -139,7 +155,7 @@ def inspect_wallet_dataset(path):
             else: address=value
         item={
             "row":index,"address":address or None,"address_type":classify_btc_address(address) if address else "Missing",
-            "public_key":pubkey or None,"public_key_type":classify_public_key(pubkey) if pubkey else "Missing",
+            "public_key":pubkey or None,"public_key_type":classify_public_key(pubkey) if pubkey else "Missing",\n            "derived_public_addresses":derive_public_addresses(pubkey) if pubkey and not classify_public_key(pubkey).startswith("Invalid") else {},
             "transaction":tx or None,
             "private_key_present_in_source":private_detected,
             "status":"PUBLIC_ADDRESS" if address and not classify_btc_address(address).startswith("Invalid") else ("PUBLIC_KEY" if pubkey and not classify_public_key(pubkey).startswith("Invalid") else ("TRANSACTION_ID" if tx else "NO_RECOGNIZED_PUBLIC_DATA")),
