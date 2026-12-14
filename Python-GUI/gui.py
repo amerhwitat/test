@@ -1,5 +1,5 @@
 """Unified desktop GUI: repository/source catalogs, collector, crypto audit and GRU."""
-import json, os, shutil, subprocess, threading, webbrowser
+import json, os, shutil, subprocess, threading, webbrowser, zipfile
 from datetime import datetime,timezone
 from pathlib import Path
 import sys
@@ -7,7 +7,7 @@ import tkinter as tk
 from tkinter import ttk,filedialog,messagebox
 from core import audit_csv,derive_addresses
 from bulk_audit import audit_dataset, check_balances
-from training import train, prepare_corpus
+from training import train, prepare_corpus, sanitize_text
 from imported_tools import address_to_scriptpubkey, extract_public_keys_from_tx, HISTORICAL_PERIODS
 RESOURCE=Path(getattr(sys,'_MEIPASS',Path(__file__).resolve().parent))
 ROOT=Path.home()/'ChimeraPythonGUIData' if getattr(sys,'frozen',False) else Path(__file__).resolve().parent
@@ -234,9 +234,44 @@ class App(tk.Tk):
     self.source_catalog.insert('','end',iid=iid,text=p.name,values=(p.suffix[1:].upper(),rel.parts[0] if rel.parts else 'archive'))
   self.source_view=tk.Text(right,wrap='none');self.source_view.pack(fill='both',expand=True)
   row=ttk.Frame(f);row.pack(fill='x',pady=5)
-  ttk.Button(row,text='View selected',command=self._view_legacy).pack(side='left')
+  ttk.Button(row,text='Import ZIP…',command=self._import_legacy_zip).pack(side='left')
+  ttk.Button(row,text='View selected',command=self._view_legacy).pack(side='left',padx=5)
   ttk.Button(row,text='Export selected…',command=self._export_legacy).pack(side='left',padx=6)
   ttk.Label(f,text=f'{len(self.catalog_paths)} source files available. The full integrated source ZIP preserves all supplied legacy scripts and sanitized TXT files.',wraplength=950).pack(anchor='w')
+ def _refresh_source_catalog(self):
+  for item in self.source_catalog.get_children():self.source_catalog.delete(item)
+  self.catalog_paths={}
+  roots=[RESOURCE/'legacy_sources',ROOT/'legacy_sources_imported']
+  for source_root in roots:
+   if source_root.exists():
+    for p in sorted(x for x in source_root.rglob('*') if x.is_file() and x.suffix.lower() in {'.py','.txt'}):
+     iid=str(len(self.catalog_paths));self.catalog_paths[iid]=p
+     try:archive=p.relative_to(source_root).parts[0]
+     except Exception:archive='imported'
+     self.source_catalog.insert('','end',iid=iid,text=p.name,values=(p.suffix[1:].upper(),archive))
+ def _import_legacy_zip(self):
+  name=filedialog.askopenfilename(title='Select supplied source ZIP',filetypes=[('ZIP archives','*.zip')])
+  if not name:return
+  dest=ROOT/'legacy_sources_imported'/Path(name).stem
+  try:
+   dest.mkdir(parents=True,exist_ok=True);count=0
+   with zipfile.ZipFile(name) as z:
+    for info in z.infolist():
+     if info.is_dir():continue
+     rel=Path(info.filename)
+     if rel.is_absolute() or '..' in rel.parts or rel.suffix.lower() not in {'.py','.txt'}:continue
+     if info.file_size>12*1024*1024:continue
+     raw=z.read(info)
+     target=dest/rel;target.parent.mkdir(parents=True,exist_ok=True)
+     if rel.suffix.lower()=='.txt':
+      clean,_=sanitize_text(raw.decode('utf-8',errors='replace'))
+      target.write_text(clean,encoding='utf-8')
+     else:target.write_bytes(raw)
+     count+=1
+   self._refresh_source_catalog()
+   self.status.set(f'Imported {count} view-only Python/TXT source files')
+   messagebox.showinfo('ZIP import complete',f'Imported {count} source files. Python files remain view/export only; TXT values were sanitized.')
+  except Exception as exc:messagebox.showerror('ZIP import failed',str(exc))
  def _selected_legacy(self):
   sel=self.source_catalog.selection()
   return self.catalog_paths.get(sel[0]) if sel else None
