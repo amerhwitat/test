@@ -46,7 +46,7 @@ jobs:
       - name: Generate checksums
         working-directory: Python-GUI
         shell: bash
-        run: python -c "import hashlib,pathlib; p=pathlib.Path('dist'); fs=sorted(x for x in p.glob('ChimeraCryptoStudio*') if x.is_file()); (p/'SHA256SUMS.txt').write_text(''.join(hashlib.sha256(x.read_bytes()).hexdigest()+'  '+x.name+'\\n' for x in fs))"
+        run: python -c "import hashlib,pathlib; p=pathlib.Path('dist'); fs=sorted(x for x in p.glob('ChimeraCryptoStudio*') if x.is_file()); (p/'SHA256SUMS.txt').write_text(''.join(hashlib.sha256(x.read_bytes()).hexdigest()+'  '+x.name+'\n' for x in fs))"
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.artifact }}
