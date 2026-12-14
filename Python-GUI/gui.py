@@ -1,0 +1,102 @@
+"""Unified desktop GUI: repository/source catalogs, collector, crypto audit and GRU."""
+import json, os, shutil, subprocess, threading, webbrowser
+from datetime import datetime,timezone
+from pathlib import Path
+import tkinter as tk
+from tkinter import ttk,filedialog,messagebox
+from core import audit_csv,derive_addresses
+from training import train
+ROOT=Path(__file__).resolve().parent
+class App(tk.Tk):
+ def __init__(self):
+  super().__init__();self.title('Chimera Python-GUI | Crypto Research Studio');self.geometry('1080x760');self.minsize(850,620)
+  self.status=tk.StringVar(value='Ready — local processing');self.key=tk.StringVar();self.csv=tk.StringVar();self._ui()
+ def _ui(self):
+  top=ttk.Frame(self,padding=14);top.pack(fill='x');ttk.Label(top,text='CHIMERA PYTHON-GUI',font=('Segoe UI',18,'bold')).pack(anchor='w');ttk.Label(top,text='Unified repository tools · cryptographic test-vector audit · synthetic GRU research').pack(anchor='w')
+  nb=ttk.Notebook(self);nb.pack(fill='both',expand=True,padx=14,pady=8)
+  self.tabs={}
+  for name in ['Overview','Repositories','Crypto Sources','Collect Sources','CSV Audit','Address Derivation','10-Layer GRU']:
+   f=ttk.Frame(nb,padding=14);nb.add(f,text=name);self.tabs[name]=f
+  self._overview();self._repos();self._sources();self._collector();self._audit();self._derive();self._rnn()
+  ttk.Label(self,textvariable=self.status,relief='sunken',anchor='w',padding=6).pack(fill='x',side='bottom')
+ def _overview(self):
+  f=self.tabs['Overview'];ttk.Label(f,text='One desktop application for the Python-GUI project',font=('Segoe UI',16,'bold')).pack(anchor='w')
+  for h,d in [('Repository catalog','Browse the indexed amerhwitat repositories and open GitHub pages.'),('Source collection','Clone/update repositories locally and copy Python/dependency files.'),('Crypto research','Verify supplied test-vector CSV files and derive Bitcoin addresses.'),('RNN research','Train a ten-layer GRU on synthetic secure/weak byte-pattern examples.')]:
+   box=ttk.LabelFrame(f,text=h,padding=12);box.pack(fill='x',pady=7);ttk.Label(box,text=d,wraplength=900).pack(anchor='w')
+  ttk.Label(f,text='Security: use disposable test vectors only. Never import keys controlling funds. No wallet discovery, unknown-key guessing, or key recovery is implemented.',wraplength=900).pack(anchor='w',pady=12)
+ def _tree(self,parent,cols,headings,widths):
+  t=ttk.Treeview(parent,columns=cols,show='tree headings',height=19)
+  t.heading('#0',text=headings[0]);t.column('#0',width=widths[0])
+  for c,h,w in zip(cols,headings[1:],widths[1:]):t.heading(c,text=h);t.column(c,width=w)
+  t.pack(fill='both',expand=True,pady=8);return t
+ def _repos(self):
+  f=self.tabs['Repositories'];ttk.Label(f,text='Indexed GitHub repositories (snapshot 2026-12-05)').pack(anchor='w')
+  self.repo_data=json.loads((ROOT/'sources.json').read_text())['repositories'];self.repo_tree=self._tree(f,('py','meta','visibility'),('Repository','Python files','Dependency files','Visibility'),(260,110,140,100))
+  for r in self.repo_data:self.repo_tree.insert('','end',iid=r['name'],text=r['name'],values=(r.get('python_files',0),r.get('dependency_files',0),r.get('visibility','public')))
+  ttk.Button(f,text='Open selected repository',command=self._open_repo).pack(anchor='w')
+ def _open_repo(self):
+  s=self.repo_tree.selection()
+  if s:webbrowser.open('https://github.com/amerhwitat/'+s[0])
+ def _sources(self):
+  f=self.tabs['Crypto Sources'];self.source_data=json.loads((ROOT/'crypto_wallet_sources.json').read_text())['sources'];self.source_tree=self._tree(f,('repo','path'),('Crypto/wallet source','Repository','Path'),(300,150,500))
+  for i,x in enumerate(self.source_data):self.source_tree.insert('','end',iid=str(i),text=x['name'],values=(x['repo'],x['path']))
+  ttk.Button(f,text='Open selected source on GitHub',command=self._open_source).pack(anchor='w')
+ def _open_source(self):
+  s=self.source_tree.selection()
+  if s:webbrowser.open(self.source_data[int(s[0])]['url'])
+ def _collector(self):
+  f=self.tabs['Collect Sources'];ttk.Label(f,text='Collect .py/.pyi and common dependency files from indexed repositories. Git is required; private repositories need local credentials.',wraplength=900).pack(anchor='w')
+  ttk.Button(f,text='Collect all indexed repositories',command=self._start_collect).pack(anchor='w',pady=8)
+  self.collect_log=tk.Text(f,height=22,wrap='word');self.collect_log.pack(fill='both',expand=True)
+ def _start_collect(self):
+  if not shutil.which('git'):messagebox.showerror('Git required','Install Git and retry.');return
+  if not messagebox.askyesno('Confirm','Clone/update all indexed repositories and copy Python/dependency files locally?'):return
+  threading.Thread(target=self._collect,daemon=True).start();self.status.set('Collecting repositories…')
+ def _collect(self):
+  work=ROOT/'.work';dest=ROOT/'collected';work.mkdir(exist_ok=True);dest.mkdir(exist_ok=True);skip={'.git','.venv','venv','__pycache__','node_modules','dist','build'};meta={'requirements.txt','pyproject.toml','setup.py','setup.cfg','tox.ini','Pipfile','Pipfile.lock','environment.yml','poetry.lock'};report=[]
+  for r in self.repo_data:
+   name=r['name'];clone=work/name
+   try:
+    cmd=['git','-C',str(clone),'pull','--ff-only'] if clone.exists() else ['git','clone','--depth','1',f'https://github.com/amerhwitat/{name}.git',str(clone)]
+    p=subprocess.run(cmd,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=240)
+    if p.returncode:raise RuntimeError(p.stdout[-500:])
+    target=dest/name;target.mkdir(parents=True,exist_ok=True);count=0
+    for src in clone.rglob('*'):
+     if not src.is_file() or any(x in skip for x in src.parts) or (src.suffix.lower() not in {'.py','.pyi'} and src.name not in meta):continue
+     out=target/src.relative_to(clone);out.parent.mkdir(parents=True,exist_ok=True);shutil.copy2(src,out);count+=1
+    report.append({'repository':name,'status':'collected','files':count});self.after(0,lambda n=name,c=count:self.collect_log.insert('end',f'{n}: {c} files\n'))
+   except Exception as e:report.append({'repository':name,'status':'failed','error':str(e)[:400]});self.after(0,lambda n=name,e=str(e)[:250]:self.collect_log.insert('end',f'{n}: FAILED {e}\n'))
+  (ROOT/'collection-report.json').write_text(json.dumps({'generated_at':datetime.now(timezone.utc).isoformat(),'repositories':report},indent=2));self.after(0,lambda:self.status.set('Collection finished — collection-report.json'))
+ def _audit(self):
+  f=self.tabs['CSV Audit'];ttk.Label(f,text='CSV columns: private_key,address. Key values are excluded from reports.').pack(anchor='w')
+  row=ttk.Frame(f);row.pack(fill='x',pady=8);ttk.Entry(row,textvariable=self.csv).pack(side='left',fill='x',expand=True);ttk.Button(row,text='Browse',command=self._browse).pack(side='left',padx=5);ttk.Button(row,text='Audit',command=self._run_audit).pack(side='left')
+  self.audit_text=tk.Text(f,height=22);self.audit_text.pack(fill='both',expand=True)
+ def _browse(self):
+  p=filedialog.askopenfilename(filetypes=[('CSV','*.csv')]);self.csv.set(p) if p else None
+ def _run_audit(self):
+  try:r=audit_csv(self.csv.get())
+  except Exception as e:messagebox.showerror('Audit error',str(e));return
+  summary={k:v for k,v in r.items() if k!='records'};self.audit_text.delete('1.0','end');self.audit_text.insert('end',json.dumps(summary,indent=2)+'\n')
+  for x in r['records']:self.audit_text.insert('end',f"Line {x['line']}: {x['status']}\n")
+  if messagebox.askyesno('Export','Save JSON audit report?'):
+   p=filedialog.asksaveasfilename(defaultextension='.json');self._save(p,r) if p else None
+ def _derive(self):
+  f=self.tabs['Address Derivation'];ttk.Label(f,text='Disposable test key only — do not use keys holding funds.').pack(anchor='w');row=ttk.Frame(f);row.pack(fill='x',pady=8);ttk.Entry(row,textvariable=self.key,show='•').pack(side='left',fill='x',expand=True);ttk.Button(row,text='Derive',command=self._derive_click).pack(side='left',padx=5);self.addr_text=tk.Text(f,height=20);self.addr_text.pack(fill='both',expand=True)
+ def _derive_click(self):
+  try:r=derive_addresses(self.key.get())
+  except Exception as e:messagebox.showerror('Derivation error',str(e));return
+  self.key.set('');self.addr_text.delete('1.0','end');self.addr_text.insert('end',json.dumps(r,indent=2)+'\nPrivate-key input cleared and not exported.')
+ def _rnn(self):
+  f=self.tabs['10-Layer GRU'];ttk.Label(f,text='Synthetic-only 10-layer GRU experiment; does not ingest wallet CSVs or recover keys.').pack(anchor='w');row=ttk.Frame(f);row.pack(anchor='w',pady=8);self.epochs=tk.IntVar(value=3);ttk.Label(row,text='Epochs').pack(side='left');ttk.Spinbox(row,from_=1,to=20,textvariable=self.epochs,width=5).pack(side='left',padx=6);ttk.Button(row,text='Train',command=self._start_train).pack(side='left');self.bar=ttk.Progressbar(f,maximum=100);self.bar.pack(fill='x',pady=6);self.rnn_text=tk.Text(f,height=21);self.rnn_text.pack(fill='both',expand=True)
+ def _start_train(self):threading.Thread(target=self._train,daemon=True).start();self.status.set('Training synthetic GRU…')
+ def _train(self):
+  try:
+   def cb(i,n,l):self.after(0,lambda:self._progress(i,n,l))
+   model,r=train(cb,max(1,min(20,int(self.epochs.get()))));import torch;path=Path.home()/'chimera_crypto_rnn.pt';torch.save(model.state_dict(),path);r['checkpoint_path']=str(path);self.after(0,lambda:self._trained(r))
+  except Exception as e:self.after(0,lambda:self._error(str(e)))
+ def _progress(self,i,n,l):self.bar['value']=i/n*100;self.rnn_text.insert('end',f'Epoch {i}/{n}: loss={l:.5f}\n')
+ def _trained(self,r):self.rnn_text.insert('end',json.dumps(r,indent=2)+'\n');self.status.set('GRU training complete')
+ def _error(self,e):messagebox.showerror('Training failed',e);self.status.set('Training failed')
+ def _save(self,p,data):
+  data=dict(data);data['generated_at']=datetime.now(timezone.utc).isoformat();Path(p).write_text(json.dumps(data,indent=2),encoding='utf-8');self.status.set('Report saved')
+def main():App().mainloop()
