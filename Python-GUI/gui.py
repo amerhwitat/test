@@ -22,7 +22,7 @@ class App(tk.Tk):
  def _ui(self):
   top=ttk.Frame(self,padding=14);top.pack(fill='x')
   header=ttk.Frame(top);header.pack(fill='x')
-  icon=RESOURCE/'assets'/'icons'/'chimera.png'
+  icon=Path(os.environ.get("CHIMERA_GUI_APP_ICON",RESOURCE/'assets'/'icons'/'chimera.png'))
   try:
    self.brand_icon=tk.PhotoImage(file=str(icon));self.iconphoto(True,self.brand_icon);ttk.Label(header,image=self.brand_icon).pack(side='left',padx=(0,10))
   except Exception:pass
@@ -191,8 +191,9 @@ class App(tk.Tk):
  def _set_app_icon(self):
   try:
    from tools.generate_assets import main as generate_assets
-   if not (RESOURCE/'assets'/'icons'/'chimera.png').is_file():generate_assets()
-   image=tk.PhotoImage(file=str(RESOURCE/'assets'/'icons'/'chimera.png'))
+   icon=Path(os.environ.get("CHIMERA_GUI_APP_ICON",RESOURCE/'assets'/'icons'/'chimera.png'))
+   if not icon.is_file():generate_assets()
+   image=tk.PhotoImage(file=str(icon))
    self.iconphoto(True,image);self.icon_cache['app']=image
   except Exception:pass
  def _asset_button(self,parent,text,command,asset,**pack_options):
