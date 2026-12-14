@@ -24,7 +24,7 @@ jobs:
       - name: Install dependencies
         working-directory: Python-GUI
         run: python -m pip install --upgrade pip && python -m pip install -r requirements.txt
-      - name: Test and train CNN/GRU models
+      - name: Test and train six-component model
         working-directory: Python-GUI
         run: python build_all.py --train --no-exe --epochs 5 --samples-per-class 1024
       - uses: actions/upload-artifact@v4
@@ -69,6 +69,18 @@ jobs:
       - name: Build native executable and release ZIP
         working-directory: Python-GUI
         run: python build_all.py --platform ${{ matrix.platform }} --skip-tests
+      - name: Verify Windows executable and checksum manifest
+        if: matrix.platform == 'windows'
+        working-directory: Python-GUI
+        shell: pwsh
+        run: |
+          $exe = "dist/ChimeraPythonGUI.exe"
+          $zip = "dist/ChimeraPythonGUI-Windows-Release.zip"
+          if (!(Test-Path $exe) -or (Get-Item $exe).Length -le 0) { throw "PyInstaller EXE missing or empty" }
+          if (!(Test-Path $zip) -or (Get-Item $zip).Length -le 0) { throw "Windows release ZIP missing or empty" }
+          if (!(Test-Path "dist/release/SHA256SUMS.txt")) { throw "SHA256 manifest missing" }
+          Get-FileHash $exe -Algorithm SHA256
+          Get-FileHash $zip -Algorithm SHA256
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.artifact }}
