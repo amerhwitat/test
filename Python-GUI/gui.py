@@ -11,6 +11,7 @@ from training import train, prepare_corpus, sanitize_text
 from imported_tools import address_to_scriptpubkey, extract_public_keys_from_tx, HISTORICAL_PERIODS
 from io_workbench import inspect_dataset, train_behavior_model, predict_behavior, UnsafeDatasetError
 from learning_hub import LearningStore, search_public_knowledge, lookup_address, review_prediction_history, search_local_knowledge
+from wallet_explorer import CHAINS, inspect_address, build_payment_request
 RESOURCE=Path(getattr(sys,'_MEIPASS',Path(__file__).resolve().parent))
 ROOT=Path.home()/'ChimeraPythonGUIData' if getattr(sys,'frozen',False) else Path(__file__).resolve().parent
 ROOT.mkdir(parents=True,exist_ok=True)
@@ -38,9 +39,9 @@ class App(tk.Tk):
   self._select_avatar()
   nb=ttk.Notebook(self);nb.pack(fill='both',expand=True,padx=14,pady=8)
   self.tabs={}
-  for name in ['Overview','Repositories','Crypto Sources','Collect Sources','CSV Audit','Address Derivation','Bulk Address Audit','Imported Utilities','Python Sources','Knowledge Base','I/O Reverse Engineering','Learning Hub','Smart Model']:
+  for name in ['Overview','Repositories','Crypto Sources','Collect Sources','CSV Audit','Address Derivation','Bulk Address Audit','Imported Utilities','Python Sources','Knowledge Base','I/O Reverse Engineering','Learning Hub','Smart Model','Wallet Explorer']:
    f=ttk.Frame(nb,padding=14);nb.add(f,text=name);self.tabs[name]=f
-  self._add_toolbar(top,nb);self._overview();self._repos();self._sources();self._collector();self._audit();self._derive();self._bulk();self._imported_tools();self._source_catalog();self._knowledge_base();self._io_workbench();self._learning_hub();self._rnn()
+  self._add_toolbar(top,nb);self._overview();self._repos();self._sources();self._collector();self._audit();self._derive();self._bulk();self._imported_tools();self._source_catalog();self._knowledge_base();self._io_workbench();self._learning_hub();self._rnn();self._wallet_explorer()
   ttk.Label(self,textvariable=self.status,relief='sunken',anchor='w',padding=6).pack(fill='x',side='bottom')
  def _overview(self):
   f=self.tabs['Overview'];ttk.Label(f,text='One desktop application for the Python-GUI project',font=('Segoe UI',16,'bold')).pack(anchor='w')
@@ -500,4 +501,65 @@ class App(tk.Tk):
  def _error(self,e):messagebox.showerror('Training failed',e);self.status.set('Training failed')
  def _save(self,p,data):
   data=dict(data);data['generated_at']=datetime.now(timezone.utc).isoformat();Path(p).write_text(json.dumps(data,indent=2),encoding='utf-8');self.status.set('Report saved')
+
+ def _wallet_explorer(self):
+  f=self.tabs['Wallet Explorer']
+  ttk.Label(f,text='MULTI-CHAIN WALLET EXPLORER',font=('Segoe UI',15,'bold')).pack(anchor='w')
+  ttk.Label(f,text='Read-only public balances, token holdings and recent transactions. Queries are sent to public blockchain explorers; use addresses you are authorized to inspect.',wraplength=940).pack(anchor='w',pady=5)
+  self.wallet_network=tk.StringVar(value='Bitcoin')
+  self.wallet_address=tk.StringVar()
+  row=ttk.Frame(f);row.pack(fill='x',pady=7)
+  ttk.Label(row,text='Network').pack(side='left')
+  ttk.Combobox(row,textvariable=self.wallet_network,values=['Bitcoin',*CHAINS.keys()],state='readonly',width=22).pack(side='left',padx=6)
+  ttk.Entry(row,textvariable=self.wallet_address).pack(side='left',fill='x',expand=True,padx=5)
+  ttk.Button(row,text='Explore address',command=self._wallet_inspect).pack(side='left')
+  self.wallet_results=tk.Text(f,height=15,wrap='word');self.wallet_results.pack(fill='both',expand=True,pady=6)
+  ttk.Separator(f).pack(fill='x',pady=6)
+  ttk.Label(f,text='Prepare a payment request for your own wallet (no key handling or broadcasting)',font=('Segoe UI',11,'bold')).pack(anchor='w')
+  send=ttk.Frame(f);send.pack(fill='x',pady=6)
+  self.wallet_recipient=tk.StringVar();self.wallet_amount=tk.StringVar()
+  ttk.Label(send,text='Recipient').pack(side='left')
+  ttk.Entry(send,textvariable=self.wallet_recipient,width=43).pack(side='left',padx=5)
+  ttk.Label(send,text='Amount').pack(side='left')
+  ttk.Entry(send,textvariable=self.wallet_amount,width=14).pack(side='left',padx=5)
+  ttk.Button(send,text='Build wallet request',command=self._wallet_build_request).pack(side='left')
+  self.wallet_uri=tk.StringVar()
+  ttk.Entry(f,textvariable=self.wallet_uri,state='readonly').pack(fill='x',pady=4)
+  actions=ttk.Frame(f);actions.pack(fill='x')
+  ttk.Button(actions,text='Copy payment URI',command=self._wallet_copy_uri).pack(side='left')
+  ttk.Label(f,text='Security: this app never asks for seed phrases/private keys, signs transactions, or broadcasts funds. Review and sign payment requests inside your trusted wallet/hardware wallet.',wraplength=940).pack(anchor='w',pady=6)
+ def _wallet_inspect(self):
+  network=self.wallet_network.get();address=self.wallet_address.get().strip()
+  if not address:
+   messagebox.showinfo('Address required','Enter a public wallet address.');return
+  self.status.set('Querying public blockchain data…')
+  self.wallet_results.delete('1.0','end');self.wallet_results.insert('end','Loading public address data…')
+  def worker():
+   try:
+    result=inspect_address(network,address)
+    def done():
+     self.wallet_results.delete('1.0','end')
+     self.wallet_results.insert('end',json.dumps(result,indent=2,ensure_ascii=False)+'\\n')
+     self.status.set(f'{network} address lookup complete — read-only')
+    self.after(0,done)
+   except Exception as exc:
+    self.after(0,lambda:self._wallet_error(str(exc)))
+  threading.Thread(target=worker,daemon=True).start()
+ def _wallet_error(self,error):
+  self.wallet_results.delete('1.0','end');self.wallet_results.insert('end','Lookup failed: '+error+'\\n')
+  self.status.set('Wallet lookup failed')
+ def _wallet_build_request(self):
+  try:
+   result=build_payment_request(self.wallet_network.get(),self.wallet_recipient.get(),self.wallet_amount.get())
+   self.wallet_uri.set(result['wallet_uri'])
+   self.wallet_results.insert('end','\\nPAYMENT REQUEST (unsigned; not broadcast)\\n'+json.dumps(result,indent=2)+'\\n')
+   self.status.set('Payment request prepared — sign only in your own wallet')
+  except Exception as exc:
+   messagebox.showerror('Payment request error',str(exc))
+ def _wallet_copy_uri(self):
+  uri=self.wallet_uri.get()
+  if not uri:
+   messagebox.showinfo('No payment request','Build a payment request first.');return
+  self.clipboard_clear();self.clipboard_append(uri);self.status.set('Payment URI copied')
+
 def main():App().mainloop()
