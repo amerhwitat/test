@@ -127,3 +127,13 @@ The desktop appearance selector offers Dark, Light, Midnight, Emerald, Rose, Sol
 The **Bulk Address Audit** tab imports header-aware CSV and TXT datasets. It recognizes public address, public key, transaction ID and private-key column headers (including common aliases), then separates validated public addresses, curve-validated compressed/uncompressed secp256k1 public keys and transaction IDs into distinct lists. Public keys can be mapped locally to compressed P2PKH, uncompressed P2PKH, nested SegWit P2SH-P2WPKH and native SegWit P2WPKH address forms. Address-only classification also recognizes legacy P2PKH/P2SH, native P2WPKH/P2WSH and Taproot P2TR.
 
 Private-key column names are detected for awareness, but secret cells are discarded after file parsing. They are not displayed, exported, passed to derivation, used for model training, or sent to public explorers. Unheaded 64-character hexadecimal TXT lines are treated as ambiguous rather than assumed to be transaction IDs. Public address lookups are optional and read-only; they can expose queried public addresses to the selected third-party explorer. Results include confirmed and pending BTC balance, funded/spent satoshis, transaction counts, address type and provider metadata. A public address balance is a point-in-time explorer result, not proof of ownership or a guarantee of spendable funds.
+
+
+## Wallet recovery and spendability diagnostics
+
+The **Recovery & Spendability** workspace provides two offline audits for wallets and signature records you are authorized to examine:
+
+- UTXO JSON analysis distinguishes wallet-reported spendable/locked/unsolvable outputs, immature coinbase outputs, unconfirmed outputs, dust, and fee-uneconomical outputs. It estimates fee/net value from supplied vbytes and fee-rate inputs. This is diagnostic only; it cannot override Bitcoin consensus locks, wallet script conditions, mempool policy, or make genuinely unspendable outputs spendable.
+- ECDSA signature CSV audit detects repeated `r` values, a warning sign for nonce reuse or signature-domain mistakes. It reports occurrences and source rows only; it does not recover or reveal private keys.
+
+For a lost physical wallet, use the original wallet provider's documented recovery process with your own verified seed backup, recovery file, or hardware-wallet backup. Never paste seed phrases, WIF keys, passwords or raw wallet files into this application. The tool does not crack arbitrary addresses, search keyspaces, hide activity from trackers, sign transactions or broadcast/sweep funds. Both diagnostics run locally and do not contact blockchain services.
