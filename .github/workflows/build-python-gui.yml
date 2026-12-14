@@ -32,7 +32,7 @@ jobs:
       - name: Compile and test
         working-directory: Python-GUI
         run: |
-          python -m py_compile main.py gui.py core.py training.py smart_model.py train_smart_model.py
+          python -m py_compile main.py gui.py core.py bulk_audit.py imported_tools.py training.py smart_model.py train_smart_model.py
           python -m pytest -q
       - name: Prepare Windows icon
         if: runner.os == 'Windows'
@@ -42,11 +42,11 @@ jobs:
         if: runner.os == 'Windows'
         working-directory: Python-GUI
         shell: bash
-        run: python -m PyInstaller --noconfirm --clean --windowed --onefile --name ChimeraCryptoStudio --icon assets/icons/app.ico --add-data 'assets:assets' --icon assets/icons/app.png --add-data 'assets:assets' --add-data 'sources.json:.' --add-data 'crypto_wallet_sources.json:.' --add-data 'data/training_corpus.txt:data' --add-data 'data/training_corpus_manifest.json:data' --collect-all torch --collect-all coincurve main.py
+        run: python -m PyInstaller --noconfirm --clean --windowed --onefile --name ChimeraCryptoStudio --icon assets/icons/app.ico --add-data 'assets:assets' --add-data 'sources.json:.' --add-data 'crypto_wallet_sources.json:.' --add-data 'data/training_corpus.txt:data' --add-data 'data/training_corpus_manifest.json:data' --collect-all torch --collect-all coincurve main.py
       - name: Build Linux/macOS executable
         if: runner.os != 'Windows'
         working-directory: Python-GUI
-        run: python -m PyInstaller --noconfirm --clean --windowed --onefile --name ChimeraCryptoStudio --add-data 'sources.json:.' --add-data 'crypto_wallet_sources.json:.' --add-data 'data/training_corpus.txt:data' --add-data 'data/training_corpus_manifest.json:data' --collect-all torch --collect-all coincurve main.py
+        run: python -m PyInstaller --noconfirm --clean --windowed --onefile --name ChimeraCryptoStudio --icon assets/icons/app.png --add-data 'assets:assets' --add-data 'sources.json:.' --add-data 'crypto_wallet_sources.json:.' --add-data 'data/training_corpus.txt:data' --add-data 'data/training_corpus_manifest.json:data' --collect-all torch --collect-all coincurve main.py
       - name: Generate checksums
         working-directory: Python-GUI
         shell: bash
