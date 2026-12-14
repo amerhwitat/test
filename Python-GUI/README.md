@@ -95,13 +95,13 @@ The desktop uses the stored `assets/icons/app.png` artwork for its Chimera appli
 ## Appearance themes and smart wallet-file import
 
 The GUI now includes a persistent appearance selector with Dark, Light, Midnight,
-Emerald, Rose, Solarized, Ocean, Graphite, Lavender, and High Contrast palettes.
+Emerald, Rose, Solarized, Ocean, Graphite, Lavender, High Contrast, Nord, Arctic, Forest, Sunset, and Monokai palettes.
 The selected palette is saved locally in `settings.json`; it styles the ttk
 workspace, tables, inputs, and text areas.
 
 The **Bulk Address Audit** importer reads CSV and TXT files, detects common
 header aliases for public addresses, public keys, transaction IDs, and private-key
-columns, and presents separate public-address, public-key, and transaction lists.
+columns, and presents separate public-address, public-key, transaction, and private-key-field status lists. Private-key lists show only whether a sensitive header was detected; secret values remain redacted.
 Bitcoin mainnet address checks include Base58Check P2PKH/P2SH and Bech32/Bech32m
 native SegWit, P2WSH, and Taproot forms. Supplied secp256k1 public keys are
 classified as compressed or uncompressed and used to derive the corresponding
@@ -124,7 +124,7 @@ hex strings in TXT files are not presumed to be transaction IDs.
 
 The desktop appearance selector offers Dark, Light, Midnight, Emerald, Rose, Solarized, Ocean, Graphite, Lavender and High Contrast palettes. The selection is saved locally in `settings.json` and restored on the next launch.
 
-The **Bulk Address Audit** tab imports header-aware CSV and TXT datasets. It recognizes public address, public key, transaction ID and private-key column headers (including common aliases), then separates validated public addresses, curve-validated compressed/uncompressed secp256k1 public keys and transaction IDs into distinct lists. Public keys can be mapped locally to compressed P2PKH, uncompressed P2PKH, nested SegWit P2SH-P2WPKH and native SegWit P2WPKH address forms. Address-only classification also recognizes legacy P2PKH/P2SH, native P2WPKH/P2WSH and Taproot P2TR.
+The **Bulk Address Audit** tab imports header-aware CSV and TXT datasets. It recognizes public address, public key, transaction ID and private-key column headers (including common aliases), then separates validated public addresses, curve-validated compressed/uncompressed secp256k1 public keys and transaction IDs into distinct lists. The private-key list is a redaction/status indicator only and never shows key material. Public keys can be mapped locally to compressed P2PKH, uncompressed P2PKH, nested SegWit P2SH-P2WPKH and native SegWit P2WPKH address forms. Address-only classification also recognizes legacy P2PKH/P2SH, native P2WPKH/P2WSH and Taproot P2TR.
 
 Private-key column names are detected for awareness, but secret cells are discarded after file parsing. They are not displayed, exported, passed to derivation, used for model training, or sent to public explorers. Unheaded 64-character hexadecimal TXT lines are treated as ambiguous rather than assumed to be transaction IDs. Public address lookups are optional and read-only; they can expose queried public addresses to the selected third-party explorer. Results include confirmed and pending BTC balance, funded/spent satoshis, transaction counts, address type and provider metadata. A public address balance is a point-in-time explorer result, not proof of ownership or a guarantee of spendable funds.
 
