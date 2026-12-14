@@ -237,7 +237,8 @@ class App(tk.Tk):
   ttk.Button(row,text='Import ZIP…',command=self._import_legacy_zip).pack(side='left')
   ttk.Button(row,text='View selected',command=self._view_legacy).pack(side='left',padx=5)
   ttk.Button(row,text='Export selected…',command=self._export_legacy).pack(side='left',padx=6)
-  ttk.Label(f,text=f'{len(self.catalog_paths)} source files available. The full integrated source ZIP preserves all supplied legacy scripts and sanitized TXT files.',wraplength=950).pack(anchor='w')
+  self._refresh_source_catalog()
+  ttk.Label(f,text=f'{len(self.catalog_paths)} source files available. Use Import ZIP to add an archive if this checkout has no bundled legacy source files.',wraplength=950).pack(anchor='w')
  def _refresh_source_catalog(self):
   for item in self.source_catalog.get_children():self.source_catalog.delete(item)
   self.catalog_paths={}
