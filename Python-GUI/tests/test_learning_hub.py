@@ -44,3 +44,18 @@ def test_seeded_knowledge_and_local_retrieval(tmp_path):
     results = learning_hub.search_local_knowledge(store, "Tkinter GUI event loop")
     assert results
     assert results[0]["title"] == "Tkinter GUI"
+
+def test_training_export_requires_review_for_web_content(tmp_path):
+    store = learning_hub.LearningStore(tmp_path / "learning.json")
+    store.add_feedback("What is a CNN?", "A convolutional neural network.")
+    store.add_web_knowledge("Unreviewed", "Do not train on this yet.", "https://en.wikipedia.org/wiki/Example")
+    path = tmp_path / "corpus.txt"
+    report = store.export_training_corpus(path)
+    content = path.read_text(encoding="utf-8")
+    assert "A convolutional neural network" in content
+    assert "Do not train on this yet" not in content
+    assert report["excluded_unreviewed_web_sources"] == 1
+    store.approve_web_knowledge("https://en.wikipedia.org/wiki/Example")
+    report = store.export_training_corpus(path)
+    assert "Do not train on this yet" in path.read_text(encoding="utf-8")
+    assert report["included_web_sources"] == 1
