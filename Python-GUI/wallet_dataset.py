@@ -19,7 +19,11 @@ def _field_map(headers):
     for original in headers:
         name=_norm(original)
         for kind,names in ALIASES.items():
-            if name in names:
+            is_secret = kind=="private_key" and (
+                ("private" in name and ("key" in name or "wif" in name)) or
+                "secret" in name or "mnemonic" in name or "seed_phrase" in name
+            )
+            if name in names or is_secret:
                 mapped.setdefault(kind,original)
                 break
     return mapped
@@ -159,6 +163,7 @@ def inspect_wallet_dataset(path):
             if value.lower().startswith(("bc1","1","3")): address=value
             elif re.fullmatch(r"(02|03|04)[0-9a-fA-F]{64,128}",value): pubkey=value
             # Unlabelled hex/WIF/unknown strings are intentionally not retained.
+        if tx and not re.fullmatch(r"[0-9a-fA-F]{64}",tx): tx=None
         pub_type=classify_public_key(pubkey) if pubkey else "Missing"
         if pub_type.startswith("Invalid"): pubkey=None
         derived=derive_public_addresses(pubkey) if pubkey else {}
