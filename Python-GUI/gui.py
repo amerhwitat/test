@@ -10,7 +10,7 @@ from bulk_audit import audit_dataset, check_balances
 from training import train, prepare_corpus, sanitize_text
 from imported_tools import address_to_scriptpubkey, extract_public_keys_from_tx, HISTORICAL_PERIODS
 from io_workbench import inspect_dataset, train_behavior_model, predict_behavior, UnsafeDatasetError
-from learning_hub import LearningStore, search_public_knowledge, lookup_address, review_prediction_history
+from learning_hub import LearningStore, search_public_knowledge, lookup_address, review_prediction_history, search_local_knowledge
 RESOURCE=Path(getattr(sys,'_MEIPASS',Path(__file__).resolve().parent))
 ROOT=Path.home()/'ChimeraPythonGUIData' if getattr(sys,'frozen',False) else Path(__file__).resolve().parent
 ROOT.mkdir(parents=True,exist_ok=True)
@@ -362,7 +362,9 @@ class App(tk.Tk):
   ttk.Button(feedback,text='Save correction to local knowledge',command=self._learn_feedback).pack(anchor='w',pady=3)
   web=ttk.LabelFrame(f,text='Learn from public internet sources',padding=8);web.pack(fill='x',pady=5)
   self.learn_search=tk.Entry(web);self.learn_search.pack(fill='x',pady=3)
-  ttk.Button(web,text='Search Wikipedia and save source-linked summaries',command=self._learn_web).pack(anchor='w')
+  buttons=ttk.Frame(web);buttons.pack(anchor='w')
+  ttk.Button(buttons,text='Search local knowledge',command=self._learn_local_search).pack(side='left',padx=(0,5))
+  ttk.Button(buttons,text='Search Wikipedia and save source-linked summaries',command=self._learn_web).pack(side='left')
   address=ttk.LabelFrame(f,text='Internet address / place lookup',padding=8);address.pack(fill='x',pady=5)
   self.learn_address=tk.Entry(address);self.learn_address.pack(fill='x',pady=3)
   ttk.Button(address,text='Find address / coordinates',command=self._learn_address_lookup).pack(anchor='w')
@@ -370,8 +372,16 @@ class App(tk.Tk):
   self._refresh_learning_stats()
  def _refresh_learning_stats(self):
   data=self.learning_store.snapshot()
-  summary={'user_corrections':len(data['user_feedback']),'web_sources':len(data['web_knowledge']),'verified_prediction_reviews':len(data['prediction_reviews']),'address_lookups':len(data['address_queries']),'database':str(self.learning_store.path)}
+  summary={'curated_knowledge':len(data['curated_knowledge']),'user_corrections':len(data['user_feedback']),'web_sources':len(data['web_knowledge']),'verified_prediction_reviews':len(data['prediction_reviews']),'address_lookups':len(data['address_queries']),'database':str(self.learning_store.path)}
   self.learn_results.insert('end','\\nLocal learning database\\n'+json.dumps(summary,indent=2)+'\\n')
+ def _learn_local_search(self):
+  query=self.learn_search.get().strip()
+  if not query:return
+  try:
+   results=search_local_knowledge(self.learning_store,query)
+   self.learn_results.insert('end','\\nLocal knowledge search\\n'+json.dumps(results,indent=2,ensure_ascii=False)+'\\n')
+   self.status.set(f'Found {len(results)} local knowledge item(s)')
+  except Exception as exc:messagebox.showerror('Local search failed',str(exc))
  def _learn_feedback(self):
   try:
    item=self.learning_store.add_feedback(self.learn_question.get(),self.learn_answer.get('1.0','end').strip())
