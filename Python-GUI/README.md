@@ -3,8 +3,8 @@
 Unified Tkinter desktop application combining repository/source browsing, source collection, Bitcoin test-vector verification, address derivation and neural research.
 
 ## Smart Model
-- 10-layer character-level GRU language model trained on sanitized research text.
-- 10-layer GRU weak-generator classifier trained only on synthetic secure-random and deliberately weak controls.
+- 2-layer character-level GRU language model trained on sanitized research text.
+- 2-layer GRU weak-generator classifier trained only on synthetic secure-random and deliberately weak controls.
 - REINFORCE policy-gradient reward head with positive reward for correct synthetic classification and negative reward for incorrect actions.
 - ZIP corpus importer, redaction/exclusion manifest, progress display, PyTorch checkpoint and JSON report.
 
@@ -18,7 +18,7 @@ Use the Import ZIP corpus button in the Smart Model tab to build a fresh sanitiz
 ## Run and train
     python -m pip install -r requirements.txt
     python main.py
-    python train_smart_model.py --epochs 2 --samples-per-class 160
+    python train_smart_model.py --epochs 10 --samples-per-class 1024 --samples-per-class 160
 
 The checkpoint and report are written to models/. Tkinter is required. Other tabs retain repository browsing, source collection, CSV verification and deterministic address derivation.
 
@@ -42,3 +42,12 @@ The Imported Utilities tab consolidates address-to-scriptPubKey conversion (Base
 Source inventory: hex-segwit-converter.py and gen-hex.py contribute address conversion; copilot_gui_3.py / copilot_gui_2.py contribute public transaction-key extraction; historical_periods.py contributes the chronology catalog. The overlapping c001-c007 and other neural experiments are represented by the existing sanitized GRU research tab.
 
 Private-key generation/search, candidate-key prediction, local WIF/key matching, signing and transfer paths are intentionally not exposed. Key-like/address/prediction datasets are not model training targets. The app does not guess or recover unknown private keys, create/sign transactions, or transfer/sweep funds.
+
+
+## Curated model knowledge and latest training
+
+The `knowledge_base/CHIMERA_MODEL_KNOWLEDGE.md` file contains assistant-authored reference notes on Python architecture, machine-learning evaluation, cryptography fundamentals, Bitcoin address encoding, public-chain auditing, secure software engineering, GUI quality and dataset governance. These are readable notes prepared for this application—not ChatGPT's proprietary training data or underlying model weights. The training code automatically appends these notes when the supplied corpus does not already contain them. The GUI includes a Knowledge Base tab.
+
+The 2026-12-15 local training run used 10 epochs and 1,024 synthetic samples per class. Held-out synthetic validation: 88.78% accuracy, 88.02% balanced accuracy, 100% precision, 76.04% recall and 86.39% F1. These scores apply only to the synthetic byte-pattern generators used in this experiment; they do not establish real-world wallet security or general weak-RNG detection capability.
+
+The GitHub Actions model workflow retrains and uploads the checkpoint/report as an Actions artifact. The application is a compact character-level RNN, not a general-purpose LLM, and does not recover private keys.
