@@ -120,7 +120,12 @@ def install(App, gui_module):
                 if item["address"]: self.bulk_text.insert("end",f"Row {item['row']}: {item['address']}  |  {item['address_type']}\n")
             self.bulk_text.insert("end","\nPUBLIC KEYS\n")
             for item in report["rows"]:
-                if item["public_key"]: self.bulk_text.insert("end",f"Row {item['row']}: {item['public_key'][:20]}…  |  {item['public_key_type']}\n")
+                if item["public_key"]:
+                    self.bulk_text.insert("end",f"Row {item['row']}: {item['public_key'][:20]}…  |  {item['public_key_type']}\n")
+                    for form,address in item["derived_public_addresses"].items():
+                        self.bulk_text.insert("end",f"    {form}: {address}\n")
+                    if item["matching_public_key_address_forms"]:
+                        self.bulk_text.insert("end",f"    MATCHES: {', '.join(item['matching_public_key_address_forms'])}\n")
             self.bulk_text.insert("end","\nTRANSACTIONS\n")
             for tx in report["transactions"]: self.bulk_text.insert("end",tx+"\n")
             self.bulk_text.insert("end","\nBalance lookups use only validated public addresses.\n")
