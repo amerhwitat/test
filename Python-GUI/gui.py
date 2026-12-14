@@ -2,11 +2,14 @@
 import json, os, shutil, subprocess, threading, webbrowser
 from datetime import datetime,timezone
 from pathlib import Path
+import sys
 import tkinter as tk
 from tkinter import ttk,filedialog,messagebox
 from core import audit_csv,derive_addresses
 from training import train
-ROOT=Path(__file__).resolve().parent
+RESOURCE=Path(getattr(sys,'_MEIPASS',Path(__file__).resolve().parent))
+ROOT=Path.home()/'ChimeraPythonGUIData' if getattr(sys,'frozen',False) else Path(__file__).resolve().parent
+ROOT.mkdir(parents=True,exist_ok=True)
 class App(tk.Tk):
  def __init__(self):
   super().__init__();self.title('Chimera Python-GUI | Crypto Research Studio');self.geometry('1080x760');self.minsize(850,620)
@@ -31,14 +34,14 @@ class App(tk.Tk):
   t.pack(fill='both',expand=True,pady=8);return t
  def _repos(self):
   f=self.tabs['Repositories'];ttk.Label(f,text='Indexed GitHub repositories (snapshot 2026-12-05)').pack(anchor='w')
-  self.repo_data=json.loads((ROOT/'sources.json').read_text())['repositories'];self.repo_tree=self._tree(f,('py','meta','visibility'),('Repository','Python files','Dependency files','Visibility'),(260,110,140,100))
+  self.repo_data=json.loads((RESOURCE/'sources.json').read_text())['repositories'];self.repo_tree=self._tree(f,('py','meta','visibility'),('Repository','Python files','Dependency files','Visibility'),(260,110,140,100))
   for r in self.repo_data:self.repo_tree.insert('','end',iid=r['name'],text=r['name'],values=(r.get('python_files',0),r.get('dependency_files',0),r.get('visibility','public')))
   ttk.Button(f,text='Open selected repository',command=self._open_repo).pack(anchor='w')
  def _open_repo(self):
   s=self.repo_tree.selection()
   if s:webbrowser.open('https://github.com/amerhwitat/'+s[0])
  def _sources(self):
-  f=self.tabs['Crypto Sources'];self.source_data=json.loads((ROOT/'crypto_wallet_sources.json').read_text())['sources'];self.source_tree=self._tree(f,('repo','path'),('Crypto/wallet source','Repository','Path'),(300,150,500))
+  f=self.tabs['Crypto Sources'];self.source_data=json.loads((RESOURCE/'crypto_wallet_sources.json').read_text())['sources'];self.source_tree=self._tree(f,('repo','path'),('Crypto/wallet source','Repository','Path'),(300,150,500))
   for i,x in enumerate(self.source_data):self.source_tree.insert('','end',iid=str(i),text=x['name'],values=(x['repo'],x['path']))
   ttk.Button(f,text='Open selected source on GitHub',command=self._open_source).pack(anchor='w')
  def _open_source(self):
@@ -88,11 +91,12 @@ class App(tk.Tk):
   self.key.set('');self.addr_text.delete('1.0','end');self.addr_text.insert('end',json.dumps(r,indent=2)+'\nPrivate-key input cleared and not exported.')
  def _rnn(self):
   f=self.tabs['10-Layer GRU'];ttk.Label(f,text='Synthetic-only 10-layer GRU experiment; does not ingest wallet CSVs or recover keys.').pack(anchor='w');row=ttk.Frame(f);row.pack(anchor='w',pady=8);self.epochs=tk.IntVar(value=3);ttk.Label(row,text='Epochs').pack(side='left');ttk.Spinbox(row,from_=1,to=20,textvariable=self.epochs,width=5).pack(side='left',padx=6);ttk.Button(row,text='Train',command=self._start_train).pack(side='left');self.bar=ttk.Progressbar(f,maximum=100);self.bar.pack(fill='x',pady=6);self.rnn_text=tk.Text(f,height=21);self.rnn_text.pack(fill='both',expand=True)
- def _start_train(self):threading.Thread(target=self._train,daemon=True).start();self.status.set('Training synthetic GRU…')
- def _train(self):
+ def _start_train(self):
+  epochs=max(1,min(20,int(self.epochs.get())));threading.Thread(target=self._train,args=(epochs,),daemon=True).start();self.status.set('Training synthetic GRU…')
+ def _train(self,epochs):
   try:
    def cb(i,n,l):self.after(0,lambda:self._progress(i,n,l))
-   model,r=train(cb,max(1,min(20,int(self.epochs.get()))));import torch;path=Path.home()/'chimera_crypto_rnn.pt';torch.save(model.state_dict(),path);r['checkpoint_path']=str(path);self.after(0,lambda:self._trained(r))
+   model,r=train(cb,epochs);import torch;path=Path.home()/'chimera_crypto_rnn.pt';torch.save(model.state_dict(),path);r['checkpoint_path']=str(path);self.after(0,lambda:self._trained(r))
   except Exception as e:self.after(0,lambda:self._error(str(e)))
  def _progress(self,i,n,l):self.bar['value']=i/n*100;self.rnn_text.insert('end',f'Epoch {i}/{n}: loss={l:.5f}\n')
  def _trained(self,r):self.rnn_text.insert('end',json.dumps(r,indent=2)+'\n');self.status.set('GRU training complete')
