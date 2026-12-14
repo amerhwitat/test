@@ -61,7 +61,7 @@ def main() -> int:
         repo = rel.parts[0] if rel.parts else "unknown"
         source_path = Path(*rel.parts[1:]) if len(rel.parts) > 1 else Path()
         normalized = rel.as_posix().casefold()
-        if repo.casefold() == "eth-key-check" or any(word in normalized for word in RESTRICTED_WORDS):
+        if repo.casefold() == "eth-key-check" or (repo.casefold() == "bruteforce" and source_path.name != "crypto_research_gui.py") or any(word in normalized for word in ("crack", "private_key", "private-key", "seed-phrase", "key-recovery")):
             risk = "restricted"
         elif any(word in normalized for word in REVIEW_WORDS):
             risk = "review"
