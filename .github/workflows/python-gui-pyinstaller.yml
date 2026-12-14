@@ -71,6 +71,7 @@ jobs:
         run: |
           python Python-GUI/scan_entrypoints.py --root Python-GUI/collected --output Python-GUI/entrypoints.generated.json
           python -m compileall -q Python-GUI/program_hub.py Python-GUI/scan_entrypoints.py
+          python -m unittest discover -s Python-GUI/tests -v
       - name: Build GUI screenshot on Linux
         if: runner.os == 'Linux'
         run: |
