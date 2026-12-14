@@ -32,7 +32,7 @@ def _b58decode(text):
         if ch not in _B58: raise ValueError("invalid Base58 character")
         n=n*58+_B58.index(ch)
     raw=n.to_bytes((n.bit_length()+7)//8,"big") if n else b""
-    return b"\\x00"*(len(text)-len(text.lstrip("1")))+raw
+    return b"\x00"*(len(text)-len(text.lstrip("1")))+raw
 def _base58_type(address):
     raw=_b58decode(address)
     if len(raw)!=25: raise ValueError("invalid Base58Check length")
@@ -115,7 +115,7 @@ def _read_file(path: Path):
     text=path.read_text(encoding="utf-8-sig",errors="replace")
     if path.suffix.lower()==".csv":
         sample=text[:8192]
-        try: dialect=csv.Sniffer().sniff(sample,delimiters=",;\\t")
+        try: dialect=csv.Sniffer().sniff(sample,delimiters=",;\t")
         except csv.Error: dialect=csv.excel
         rows=list(csv.reader(text.splitlines(),dialect))
         if not rows: return [],[],False
@@ -125,7 +125,7 @@ def _read_file(path: Path):
     if not lines: return [],[],False
     # Headered TSV/CSV text files are supported; otherwise each line is treated as a value.
     first=lines[0]
-    delim="\\t" if "\\t" in first else ("," if "," in first else (";" if ";" in first else None))
+    delim="\t" if "\t" in first else ("," if "," in first else (";" if ";" in first else None))
     if delim:
         rows=list(csv.reader(lines,delimiter=delim))
         headers=rows[0]
@@ -149,7 +149,7 @@ def inspect_wallet_dataset(path):
         tx=get("transaction")
         if not has_header:
             value=get("address") or (str(values[0]).strip() if values else "")
-            if re.fullmatch(r"[0-9a-fA-F]{64}",value): tx=value.lower()
+            if re.fullmatch(r"[0-9a-fA-F]{64}",value): tx=None  # Ambiguous without a transaction header; do not assume txid.
             elif value.lower().startswith(("bc1","1","3")): address=value
             elif re.fullmatch(r"(02|03|04)[0-9a-fA-F]{64,128}",value): pubkey=value
             else: address=value
