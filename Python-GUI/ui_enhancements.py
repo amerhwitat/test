@@ -71,6 +71,19 @@ def install(App, gui_module):
         self.status.set(f"Appearance changed to {selected}")
     def enhanced_ui(self):
         original_ui(self)
+        recovery=ttk.Frame(self.tabs["Overview"])
+        # The dedicated recovery workspace is added to the notebook created by the base UI.
+        notebook=next((child for child in self.winfo_children() if isinstance(child,ttk.Notebook)),None)
+        if notebook is not None:
+            recovery=ttk.Frame(notebook,padding=14)
+            notebook.add(recovery,text="Recovery & Spendability")
+            ttk.Label(recovery,text="WALLET RECOVERY & SPENDABILITY",font=("Segoe UI",15,"bold")).pack(anchor="w")
+            ttk.Label(recovery,text="Diagnostics for wallets you own. No arbitrary key search, private-key extraction, transaction signing or broadcasting. Restore a lost wallet using its original wallet app/hardware device and your own verified backup phrase or recovery file; never paste secrets into this tool.",wraplength=950).pack(anchor="w",pady=(5,12))
+            controls=ttk.Frame(recovery);controls.pack(fill="x",pady=5)
+            ttk.Button(controls,text="Analyze UTXO JSON…",command=lambda:self._recovery_utxo()).pack(side="left",padx=(0,6))
+            ttk.Button(controls,text="Audit signature CSV…",command=lambda:self._recovery_signatures()).pack(side="left",padx=6)
+            self.recovery_text=tk.Text(recovery,height=24,wrap="word");self.recovery_text.pack(fill="both",expand=True,pady=8)
+            self.recovery_text.insert("end","UTXO diagnostics classify immature coinbase outputs, wallet-reported locked/unsolvable outputs, unconfirmed outputs, dust and fee-economics concerns. They do not unlock consensus-locked funds.\n\nSignature audit checks repeated ECDSA r values in a CSV from your own wallet. It flags possible nonce reuse but does not derive or reveal a private key.\n\nPrivacy: both audits run locally. Do not include seed phrases, WIF private keys, raw wallet backups, passwords or API credentials in these files.\n")
         settings={}
         try: settings=json.loads((gui_module.ROOT/"settings.json").read_text(encoding="utf-8"))
         except Exception: pass
@@ -134,5 +147,27 @@ def install(App, gui_module):
             self.status.set(f"Smart import complete — {len(report['rows'])} rows")
         except Exception as exc:
             messagebox.showerror("Smart import failed",str(exc))
+    def recovery_utxo(self):
+        path=filedialog.askopenfilename(filetypes=[("UTXO JSON","*.json"),("All files","*.*")])
+        if not path:return
+        try:
+            from wallet_recovery import analyze_utxo_file
+            results=analyze_utxo_file(path)
+            self.recovery_text.delete("1.0","end")
+            self.recovery_text.insert("end",json.dumps(results,indent=2)+"\\n\\nDiagnostic only: confirm every result with your own full-node or trusted wallet before taking action.")
+            self.status.set(f"Analyzed {len(results)} UTXOs locally")
+        except Exception as exc:messagebox.showerror("UTXO analysis failed",str(exc))
+    def recovery_signatures(self):
+        path=filedialog.askopenfilename(filetypes=[("Signature CSV","*.csv"),("All files","*.*")])
+        if not path:return
+        try:
+            from wallet_recovery import detect_repeated_signature_r
+            result=detect_repeated_signature_r(path)
+            self.recovery_text.delete("1.0","end")
+            self.recovery_text.insert("end",json.dumps(result,indent=2))
+            self.status.set(f"Signature audit complete — {result['repeated_r_groups']} repeated-r groups")
+        except Exception as exc:messagebox.showerror("Signature audit failed",str(exc))
     App._ui=enhanced_ui
     App._bulk_audit=enhanced_bulk_audit
+    App._recovery_utxo=recovery_utxo
+    App._recovery_signatures=recovery_signatures
