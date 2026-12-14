@@ -71,7 +71,6 @@ def install(App, gui_module):
         self.status.set(f"Appearance changed to {selected}")
     def enhanced_ui(self):
         original_ui(self)
-        recovery=ttk.Frame(self.tabs["Overview"])
         # The dedicated recovery workspace is added to the notebook created by the base UI.
         notebook=next((child for child in self.winfo_children() if isinstance(child,ttk.Notebook)),None)
         if notebook is not None:
