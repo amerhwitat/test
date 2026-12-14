@@ -30,7 +30,7 @@ def _read_rows(path: str | Path, max_bytes: int = 5_000_000, max_rows: int = 100
     content = p.read_text(encoding="utf-8-sig", errors="strict")
     sample = content[:8192]
     try:
-        dialect = csv.Sniffer().sniff(sample, delimiters=",;\\t|")
+        dialect = csv.Sniffer().sniff(sample, delimiters=",;\t|")
     except csv.Error:
         dialect = csv.excel
     reader = csv.DictReader(io.StringIO(content), dialect=dialect)
