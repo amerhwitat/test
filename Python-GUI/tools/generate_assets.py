@@ -1,5 +1,7 @@
 """Generate the Chimera app icon, button icon family, and profile avatars."""
 from pathlib import Path
+from io import BytesIO
+import base64
 from PIL import Image,ImageDraw,ImageFont,ImageOps
 ROOT=Path(__file__).resolve().parents[1];A=ROOT/"assets"
 def font(n):
@@ -56,6 +58,15 @@ def main():
   for x,y in nodes:d.ellipse((x-10,y-10,x+10,y+10),fill=(245,250,255,255),outline=(58,190,180,255),width=4)
  im.save(icons/"chimera.png");im.save(icons/"chimera.ico",sizes=[(16,16),(32,32),(48,48),(64,64),(128,128),(256,256)]);im.save(icons/"chimera.icns")
  for name in ("brain","wallet","database","search","save","send","folder","network","chart","refresh","address","settings"):_draw_icon(name,icons/(name+".png"))
+ # Restore individual, purpose-matched icons from the user's Library icon sheet.
+ atlas_file=icons/"library_icon_atlas.b64"
+ if atlas_file.is_file():
+  atlas=Image.open(BytesIO(base64.b64decode(atlas_file.read_text(encoding="ascii").strip()))).convert("RGBA")
+  tile_w,tile_h=atlas.width//4,atlas.height//2
+  for index,name in enumerate(("terminal","folder","browser","settings","security","network","monitor")):
+   x=(index%4)*tile_w;y=(index//4)*tile_h
+   tile=atlas.crop((x,y,x+tile_w,y+tile_h)).resize((64,64),Image.Resampling.LANCZOS)
+   tile.save(icons/("library-"+name+".png"))
  for name,letter,bg,fg in [("researcher","R",(37,99,145),(211,237,244)),("crypto","C",(108,77,153),(239,226,255)),("neural","N",(33,126,111),(220,250,237)),("systems","S",(157,92,54),(255,235,216))]:
   avatar=Image.new("RGBA",(160,160),(0,0,0,0));d=ImageDraw.Draw(avatar);d.ellipse((5,5,155,155),fill=bg+(255,),outline=(238,247,255,255),width=5);d.ellipse((48,29,112,93),fill=fg+(255,));d.rounded_rectangle((31,88,129,145),radius=35,fill=fg+(255,));d.ellipse((58,47,70,59),fill=bg+(255,));d.ellipse((90,47,102,59),fill=bg+(255,));d.arc((66,58,94,80),0,180,fill=bg+(255,),width=4);d.text((80,124),letter,font=font(23),fill=bg+(255,),anchor="mm");avatar.save(avatars/f"avatar-{name}.png")
 if __name__=="__main__":main()
