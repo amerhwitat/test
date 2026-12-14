@@ -1,7 +1,6 @@
 """Header-aware, privacy-preserving CSV/TXT wallet dataset inspection.
 
-Private-key columns are detected by header only. Their cell values are never
-read, displayed, logged, exported, derived from, or sent to a network service.
+Private-key columns are detected by header. Their cells are discarded immediately after CSV parsing and never enter report objects, logs, exports, derivation routines, or network requests.
 """
 from __future__ import annotations
 import csv, re
@@ -24,6 +23,11 @@ def _field_map(headers):
                 mapped.setdefault(kind,original)
                 break
     return mapped
+
+def _discard_secret_cells(headers, data):
+    secret_indexes={i for i,header in enumerate(headers) if _norm(header) in ALIASES["private_key"]}
+    if not secret_indexes: return data
+    return [[("" if i in secret_indexes else value) for i,value in enumerate(row)] for row in data]
 
 _B58 = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz"
 _BECH32 = "qpzry9x8gf2tvdw0s3jn54khce6mua7l"
@@ -126,7 +130,7 @@ def _read_file(path):
         except csv.Error: dialect=csv.excel
         rows=list(csv.reader(text.splitlines(),dialect))
         if not rows: return [],[],False
-        return rows[0],rows[1:],True
+        return rows[0],_discard_secret_cells(rows[0],rows[1:]),True
     lines=[line.strip() for line in text.splitlines() if line.strip() and not line.lstrip().startswith("#")]
     if not lines: return [],[],False
     first=lines[0]
@@ -134,7 +138,7 @@ def _read_file(path):
     if delim:
         rows=list(csv.reader(lines,delimiter=delim))
         headers=rows[0]
-        if _field_map(headers): return headers,rows[1:],True
+        if _field_map(headers): return headers,_discard_secret_cells(headers,rows[1:]),True
     return ["value"],[[line] for line in lines],False
 def inspect_wallet_dataset(path):
     source=Path(path)
@@ -143,7 +147,7 @@ def inspect_wallet_dataset(path):
     private_detected="private_key" in fields
     results=[]; addresses=[]; public_keys=[]; transactions=[]
     for index,values in enumerate(raw_rows,2 if has_header else 1):
-        # Do not read the private-key column or copy its values into any object.
+        # Secret column cells have already been discarded; do not copy them into reports.
         row={headers[i]:values[i] if i<len(values) else ""
              for i in range(len(headers)) if _norm(headers[i]) not in ALIASES["private_key"]}
         def get(kind):
