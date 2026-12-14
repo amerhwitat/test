@@ -9,6 +9,15 @@ def main():
  def cb(i,n,loss):print(f"epoch {i}/{n} loss={loss:.6f}",flush=True)
  model,report=train(cb,a.epochs,a.samples_per_class,a.corpus)
  import torch
+ model.eval()
+ vocab_size=model.language_gru.emb.num_embeddings
+ with torch.no_grad():
+  smoke=model(text_tokens=torch.randint(0,vocab_size,(2,64)),bit_sequences=torch.rand(2,32,8))
+ if smoke["language_logits"].shape!=(2,64,vocab_size) or smoke["risk_probabilities"].shape!=(2,2):
+  raise RuntimeError("Integrated CNN/GRU ensemble forward-pass validation failed.")
+ if not torch.allclose(smoke["risk_probabilities"].sum(dim=-1),torch.ones(2),atol=1e-5):
+  raise RuntimeError("Fused sequence-risk probabilities are not normalized.")
+ report["ensemble_smoke_test"]={"passed":True,"language_logits_shape":list(smoke["language_logits"].shape),"risk_probabilities_shape":list(smoke["risk_probabilities"].shape)}
  torch.save(model.state_dict(),out/"chimera_smart_model.pt");report["checkpoint_path"]="models/chimera_smart_model.pt"
  (out/"chimera_smart_model_report.json").write_text(json.dumps(report,indent=2),encoding="utf-8")
  print(json.dumps(report,indent=2))

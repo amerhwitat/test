@@ -81,3 +81,9 @@ The payment composer creates a Bitcoin BIP-21 or EVM EIP-681 wallet handoff URI 
 ### Model scope and honest capability statement
 
 The included CNN/GRU system is a locally trainable educational research model (character-level text prediction plus synthetic byte-pattern classification), not a general-purpose superintelligence or a production-grade autonomous agent. It can learn patterns from approved, sanitized technical corpora and report training metrics; it cannot reliably answer arbitrary questions, infer wallet secrets, recover private keys, or establish cryptographic security. The Learning Hub provides source-attributed retrieval and feedback storage, with human review before examples are admitted to training.
+
+## Integrated Smart Model and icon set
+
+The Smart Model trains a causal character CNN and a GRU language model alongside CNN and GRU sequence classifiers. The integrated model fuses the two language-model logits and averages the two classifier probability distributions; the training script runs a forward-pass and probability-normalization smoke test before writing the checkpoint. Synthetic sequence validation is a controlled research exercise, not a cryptographic-security test or a general-purpose intelligence benchmark.
+
+The desktop uses the stored `assets/icons/app.png` artwork for its Chimera application icon and generates matching ICO/ICNS/PNG formats at startup/build time. Contextual toolbar and action icons are generated under `assets/icons/` (brain, wallet, database, search, save, send, folder, network, chart, refresh, address, settings); existing code, science, security, and terminal icons remain in use. See `assets/icons/ICON_MAP.md`.
