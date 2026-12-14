@@ -53,6 +53,8 @@ def install(App, gui_module):
                     widget.configure(background=palette["field"],foreground=palette["fg"],insertbackground=palette["fg"],selectbackground=palette["select"],selectforeground=palette["fg"],relief="flat",borderwidth=1,highlightthickness=1,highlightbackground=palette["surface"])
                 elif isinstance(widget,tk.Entry):
                     widget.configure(background=palette["field"],foreground=palette["fg"],insertbackground=palette["fg"],selectbackground=palette["select"],relief="flat")
+                elif isinstance(widget,tk.Listbox):
+                    widget.configure(background=palette["field"],foreground=palette["fg"],selectbackground=palette["select"],selectforeground=palette["fg"],relief="flat",highlightthickness=1,highlightbackground=palette["surface"])
                 elif isinstance(widget,tk.Frame):
                     widget.configure(background=palette["bg"])
             except tk.TclError: pass
@@ -114,7 +116,7 @@ def install(App, gui_module):
             self.bulk_text.insert("end",f"Detected headers: {', '.join(report['detected_fields']) or 'none (TXT line mode)'}\n")
             self.bulk_text.insert("end",f"Rows: {len(report['rows'])} | Public addresses: {len(report['addresses'])} | Public keys: {len(report['public_keys'])} | Transaction IDs: {len(report['transactions'])}\n")
             if report["private_key_column_detected"]:
-                self.bulk_text.insert("end","Private-key column detected. Values were deliberately not read, displayed, stored, exported, derived from, or sent to explorers.\n")
+                self.bulk_text.insert("end","Private-key column detected. Secret cells are discarded after parsing; no private-key values are displayed, stored, exported, derived from, trained on, or sent to explorers.\n")
             self.bulk_text.insert("end","\nPUBLIC ADDRESSES\n")
             for item in report["rows"]:
                 if item["address"]: self.bulk_text.insert("end",f"Row {item['row']}: {item['address']}  |  {item['address_type']}\n")
