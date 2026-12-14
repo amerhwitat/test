@@ -7,10 +7,14 @@ on:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
     strategy:
       matrix:
-        python-version: ["3.8", "3.14"]
+        include:
+          - python-version: "3.8"
+            os: ubuntu-22.04
+          - python-version: "3.14"
+            os: ubuntu-latest
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
       - name: Set up Python ${{ matrix.python-version }}
@@ -54,7 +58,7 @@ jobs:
       - name: Install Wayland and headless display dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y libwayland-dev libwayland-egl1-mesa libwayland-server0 libgles2-mesa-dev libxkbcommon-dev pkg-config ninja-build xvfb
+          sudo apt-get install -y libwayland-dev libwayland-egl1 libwayland-server0 libgles2-mesa-dev libxkbcommon-dev pkg-config ninja-build xvfb
       - name: Install Qt 6.11.2
         uses: jurplel/install-qt-action@48d3ad6db93f3627c8ee7a0454bc6f3744f7e730
         with:
