@@ -70,7 +70,7 @@ jobs:
       - name: Scan standalone Python entry points
         run: |
           python Python-GUI/scan_entrypoints.py --root Python-GUI/collected --output Python-GUI/entrypoints.generated.json
-          python -m compileall -q Python-GUI/program_hub.py Python-GUI/scan_entrypoints.py
+          python -m compileall -q Python-GUI/program_hub.py Python-GUI/scan_entrypoints.py Python-GUI/collect_convert.py Python-GUI/crypto_wallet_gui.py Python-GUI/main.py Python-GUI/tests
           python -m unittest discover -s Python-GUI/tests -v
       - name: Build GUI screenshot on Linux
         if: runner.os == 'Linux'
