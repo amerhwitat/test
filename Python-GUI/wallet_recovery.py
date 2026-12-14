@@ -31,14 +31,14 @@ def classify_utxo(utxo: dict, *, min_relay_fee_sat_vb: float = 1.0) -> dict:
     uneconomical = value > 0 and value <= fee + dust_limit
     if value <= dust_limit: reasons.append("Output is at or below the configured dust threshold.")
     elif uneconomical: reasons.append("Estimated fee plus dust policy cost is close to or exceeds the output value.")
-    if spendable is True and solvable is True and not (coinbase and confirmations < maturity):
-        status = "wallet-reported-spendable"
-    elif coinbase and confirmations < maturity:
+    if coinbase and confirmations < maturity:
         status = "immature-coinbase"
     elif spendable is False or solvable is False:
         status = "wallet-reported-locked-or-unsolvable"
     elif uneconomical:
         status = "economically-unspendable-at-estimated-fee"
+    elif spendable is True and solvable is True:
+        status = "wallet-reported-spendable"
     elif confirmations <= 0:
         status = "unconfirmed-policy-dependent"
     else:
