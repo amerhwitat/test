@@ -18,7 +18,7 @@ def prepare_corpus(zip_path,attachment_path=None,output_dir="data"):
   clean,counts=sanitize_text(raw)
   for k,v in counts.items():totals[k]=totals.get(k,0)+v
   if clean.strip():
-   parts.append(f"\\n\\n### SOURCE: {name} ({source})\\n\\n{clean.strip()}\\n")
+   parts.append(f"\n\n### SOURCE: {name} ({source})\n\n{clean.strip()}\n")
    included.append({"name":name,"source":source,"characters":len(clean),"redactions":counts})
  with zipfile.ZipFile(zip_path) as z:
   for info in z.infolist():
