@@ -4,7 +4,7 @@ This approximates observed input/output behavior. It does not recover source cod
 cryptographic secrets, wallet keys, credentials, or private system internals.
 """
 from __future__ import annotations
-import csv, json, math, re
+import csv, io, json, math, re
 from pathlib import Path
 from typing import Any
 
@@ -27,12 +27,13 @@ def _read_rows(path: str | Path, max_bytes: int = 5_000_000, max_rows: int = 100
         raise UnsafeDatasetError(f"{p.name} is excluded: it is a key/address/prediction dataset.")
     if not p.is_file() or p.stat().st_size > max_bytes:
         raise ValueError("Choose a local CSV/TSV file no larger than 5 MB.")
-    sample = p.read_text(encoding="utf-8-sig", errors="strict")[:8192]
+    content = p.read_text(encoding="utf-8-sig", errors="strict")
+    sample = content[:8192]
     try:
-        dialect = csv.Sniffer().sniff(sample, delimiters=",;\t|")
+        dialect = csv.Sniffer().sniff(sample, delimiters=",;\\t|")
     except csv.Error:
         dialect = csv.excel
-    reader = csv.DictReader(sample.splitlines(), dialect=dialect)
+    reader = csv.DictReader(io.StringIO(content), dialect=dialect)
     if not reader.fieldnames or len(reader.fieldnames) < 2:
         raise ValueError("Dataset needs a header and at least two columns.")
     headers = [str(h or "").strip() for h in reader.fieldnames]
