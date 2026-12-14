@@ -1,31 +1,35 @@
-# Chimera Smart Model — Training Update
+# Chimera CNN + GRU Training Update
 
-Date: 2026-12-15
+Date: 2026-12-15. Architecture version 2. Local CPU run: PyTorch 2.10.0, five epochs, 1,024 synthetic samples per class.
 
-## Changes
-- Added a readable assistant-authored knowledge base covering Python architecture, machine-learning evaluation, cryptography, Bitcoin address encoding, public-chain auditing, secure software engineering, GUI quality and dataset governance.
-- Exposed the knowledge base in a new GUI tab and included it in the Smart Model corpus.
-- Changed both active GRU components from 10 layers to 2 layers to make local training practical.
-- Increased the default run to 10 epochs and 1,024 synthetic samples per class.
-- Added precision, recall, F1, balanced accuracy and a confusion matrix to evaluation reporting.
-- Added a GitHub Actions workflow to run tests, retrain the model and upload the checkpoint/report as a 30-day artifact.
+## Components
+- Two-layer character-level GRU language model, trained for next-character prediction on sanitized technical notes.
+- Causal 1D CNN character-level language model, trained on the same corpus with left-only padding to prevent future-character leakage.
+- Two-layer GRU synthetic sequence classifier.
+- 1D CNN synthetic sequence classifier.
 
-## Latest completed local training run
+## Text-model training loss
 
-| Metric | Result |
-|---|---:|
-| Accuracy | 88.78% |
-| Balanced accuracy | 88.02% |
-| Precision | 100.00% |
-| Recall | 76.04% |
-| F1 | 86.39% |
-| True negatives | 218 |
-| False positives | 0 |
-| False negatives | 46 |
-| True positives | 146 |
+| Epoch | GRU | CNN |
+|---:|---:|---:|
+| 1 | 4.5861 | 4.4948 |
+| 2 | 3.8332 | 3.6980 |
+| 3 | 3.6685 | 3.4280 |
+| 4 | 3.4965 | 3.1777 |
+| 5 | 3.3593 | 2.9944 |
 
-The earlier report recorded 60.94% accuracy with 2 epochs and 160 synthetic samples per class. The newer result is directionally improved, but it is not a controlled same-architecture benchmark because architecture, training duration and sample count changed.
+## Held-out synthetic classifier results
+
+| Metric | GRU | CNN |
+|---|---:|---:|
+| Accuracy | 81.95% | 83.66% |
+| Balanced accuracy | 80.65% | 82.09% |
+| Precision | 92.48% | 100.00% |
+| Recall | 65.78% | 64.17% |
+| F1 | 76.88% | 78.18% |
+
+GRU confusion matrix: TN 213, FP 10, FN 64, TP 123. CNN: TN 223, FP 0, FN 67, TP 120.
 
 ## Limitations
 
-All detector metrics are from held-out synthetic byte-pattern samples. They do not establish performance on real wallets or arbitrary real-world random-number generators. The model does not recover private keys from public addresses. The language model is a small character-level RNN, not a general-purpose assistant. The checkpoint from GitHub Actions is delivered as a workflow artifact after that workflow completes.
+Classifier metrics come only from held-out samples of the controlled synthetic generator families. They do not demonstrate production entropy quality, wallet safety, or detection of arbitrary real-world weak random generators. The text models are compact character-level predictors, not general-purpose assistants. No private-key recovery, candidate generation, wallet discovery, signing or transfer is implemented.
