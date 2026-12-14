@@ -42,7 +42,11 @@ def derive_addresses(keyhex):
     if not 1<=scalar<ORDER: raise ValueError('Private key outside secp256k1 range')
     pub=PrivateKey(secret).public_key
     c=pub.format(compressed=True); u=pub.format(compressed=False); hc=hash160(c)
-    return {'compressed_p2pkh':base58check(0,hc),'uncompressed_p2pkh':base58check(0,hash160(u)),'native_segwit_p2wpkh':segwit(hc)}
+    nested_script=b'\\x00\\x14'+hc
+    return {'compressed_p2pkh':base58check(0,hc),
+            'uncompressed_p2pkh':base58check(0,hash160(u)),
+            'nested_segwit_p2sh_p2wpkh':base58check(5,hash160(nested_script)),
+            'native_segwit_p2wpkh':segwit(hc)}
 def audit_csv(path):
     out={'total_records':0,'valid_matches':0,'mismatches':0,'invalid_records':0,'duplicate_keys':0,'duplicate_addresses':0,'records':[]}
     keys=Counter(); addresses=Counter()
