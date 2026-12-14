@@ -1,50 +1,35 @@
-# Python-GUI
+# Python-GUI — Chimera Unified Python Research Studio
 
-A standard-library Tkinter GUI and source inventory for Python code found in the default branches of repositories accessible to the connected GitHub account.
+A unified Tkinter desktop application for the Python source inventory, crypto/wallet source catalog, local source collection, Bitcoin test-vector verification, address derivation, and synthetic 10-layer GRU research.
 
-## Run the catalog GUI
+## GUI tabs
+- **Repositories:** browse the indexed amerhwitat repositories and open GitHub pages.
+- **Crypto Sources:** browse the crypto/wallet source index; external code is not executed automatically.
+- **Collect Sources:** clone/update indexed repositories and copy Python/dependency files while preserving paths. Git and repository access are required; private repositories need local credentials.
+- **CSV Audit:** verify user-supplied `private_key,address` test-vector rows; reports omit private-key values.
+- **Address Derivation:** compressed/uncompressed Bitcoin P2PKH and native SegWit v0 P2WPKH.
+- **10-Layer GRU:** optional PyTorch experiment using ephemeral synthetic weak-pattern and secure-random controls.
+- JSON report export and RNN checkpoint output.
 
+The uploaded research text contained incomplete/malformed snippets, not independent runnable modules. The implementation reconstructs the intended features and corrects missing identifiers, indentation and truncated expressions.
+
+## Security scope
+Use disposable test vectors only; never import keys controlling funds. Private-key values are processed in memory and are not included in reports. The RNN uses synthetic examples only. This app does not search for wallets, guess unknown secrets, or recover private keys.
+
+## Run from source
 ```bash
-python3.14 main.py
+python -m pip install -r requirements.txt
+python main.py
 ```
+Python 3.13+ recommended. Tkinter must be available.
 
-Tkinter must be installed with the interpreter. The GUI browses the inventory and opens source repositories; it does not execute arbitrary repository code.
+## Build PyInstaller executables
+Run the matching script on the target OS (PyInstaller does not cross-compile):
+- Linux: `./build_linux.sh`
+- Windows: `build_windows.bat`
+- macOS: `./build_macos.sh`
 
-## Collect source files locally
+The repository-level GitHub Actions workflow builds Linux, Windows `.exe`, and macOS artifacts on hosted runners and uploads them for 30 days. PyTorch is bundled for the GRU tab, so executables can be large.
 
-The connected GitHub interface can inventory repository trees, but it cannot bulk-checkout all source files into this destination. Use the included local collection workflow from a checkout of this directory:
-
-```bash
-python3.14 collect_convert.py
-```
-
-This requires Git and access to the listed GitHub repositories (private repositories require working local Git credentials). It copies Python source and common dependency/build metadata into `collected/<repository>/`, preserving paths and project boundaries.
-
-Optional migration and syntax check:
-
-```bash
-python3.14 -m pip install pyupgrade
-python3.14 collect_convert.py --convert --compile-check
-```
-
-Use `--repo REPO_NAME` to process selected repositories, repeatable, and `--refresh` to discard previous local collection/work clones before starting. Results are written to `collection-report.json`.
-
-**Important:** pyupgrade performs syntax-level modernization; it does not port APIs, native extensions, dependencies, or runtime behavior. A successful compile check is not a runtime test. Review each project's license and dependencies, then run its own tests. Do not merge unrelated modules into a monolithic Python file; keep the GUI as a unified launcher/catalog over preserved projects.
-
-## Inventory status
-
-The inventory was generated from recursive Git trees on 2026-12-05. It counts `.py` files and common dependency/build metadata files in 17 accessible repositories. See `sources.json`. Refresh it before relying on it as exhaustive.
-
-## Compatibility policy
-
-The GUI itself targets Python >=3.14 and uses only the standard library. No compatibility claim is made for the inventoried projects until each is ported and tested.
-
-## Crypto & Wallet subset
-
-Run the focused source launcher:
-
-```bash
-python3.14 crypto_wallet_gui.py
-```
-
-It uses `crypto_wallet_sources.json` to index discovered Python candidates, opens their GitHub source, and can launch a collected local copy after a confirmation prompt. Run `collect_convert.py` first; the launcher does not download or copy sources itself. The index is a discovery list, not a verified exhaustive set. Review every source before execution. Never provide seed phrases or private keys to this GUI.
+## Inventory
+`sources.json` is a 2026-12-05 snapshot of 17 repositories, not a guaranteed exhaustive/current scan. `crypto_wallet_sources.json` is a discovery index, not a safety guarantee. Refresh before relying on either.
