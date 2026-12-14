@@ -152,7 +152,7 @@ def inspect_wallet_dataset(path):
         address=get("address"); pubkey=get("public_key"); tx=get("transaction")
         if not has_header:
             value=str(values[0]).strip() if values else ""
-            if re.fullmatch(r"[0-9a-fA-F]{64}",value): tx=value.lower()
+            if re.fullmatch(r"[0-9a-fA-F]{64}",value): tx=None  # Ambiguous without a transaction header; do not assume txid.
             elif value.lower().startswith(("bc1","1","3")): address=value
             elif re.fullmatch(r"(02|03|04)[0-9a-fA-F]{64,128}",value): pubkey=value
             else: address=value
