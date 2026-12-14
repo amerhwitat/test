@@ -526,7 +526,8 @@ class App(tk.Tk):
   self.wallet_uri=tk.StringVar()
   ttk.Entry(f,textvariable=self.wallet_uri,state='readonly').pack(fill='x',pady=4)
   actions=ttk.Frame(f);actions.pack(fill='x')
-  ttk.Button(actions,text='Copy payment URI',command=self._wallet_copy_uri).pack(side='left',padx=(0,6))\n  ttk.Button(actions,text='Open in external wallet',command=self._wallet_open_uri).pack(side='left')
+  ttk.Button(actions,text='Copy payment URI',command=self._wallet_copy_uri).pack(side='left',padx=(0,6))
+  ttk.Button(actions,text='Open in external wallet',command=self._wallet_open_uri).pack(side='left')
   ttk.Label(f,text='Security: this app never asks for seed phrases/private keys, signs transactions, or broadcasts funds. Review and sign payment requests inside your trusted wallet/hardware wallet.',wraplength=940).pack(anchor='w',pady=6)
  def _wallet_inspect(self):
   network=self.wallet_network.get();address=self.wallet_address.get().strip()
@@ -556,6 +557,13 @@ class App(tk.Tk):
    self.status.set('Payment request prepared — sign only in your own wallet')
   except Exception as exc:
    messagebox.showerror('Payment request error',str(exc))
+ def _wallet_open_uri(self):
+  uri=self.wallet_uri.get()
+  if not uri:
+   messagebox.showinfo('No payment request','Build a payment request first.');return
+  if messagebox.askyesno('Open external wallet','Open this unsigned payment request in your default wallet handler? Review all details and fees there; nothing is broadcast by Chimera.'):
+   webbrowser.open(uri)
+   self.status.set('Payment request handed to external wallet for review')
  def _wallet_copy_uri(self):
   uri=self.wallet_uri.get()
   if not uri:
