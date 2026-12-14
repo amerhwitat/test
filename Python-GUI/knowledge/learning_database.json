@@ -1,0 +1,58 @@
+{
+  "schema_version": 1,
+  "updated_at": "2026-12-15T00:00:00+00:00",
+  "curated_knowledge": [
+    {
+      "topic": "Python standard library",
+      "content": "Python's standard library includes pathlib for filesystem paths, json for structured data, urllib for HTTP requests, and testing utilities.",
+      "source_url": "https://docs.python.org/3/library/",
+      "source_type": "official documentation"
+    },
+    {
+      "topic": "Tkinter GUI",
+      "content": "Tkinter is Python's standard interface to Tcl/Tk. Long-running network and training work should run outside the UI event loop, with results marshalled back to the UI thread.",
+      "source_url": "https://docs.python.org/3/library/tkinter.html",
+      "source_type": "official documentation"
+    },
+    {
+      "topic": "JSON persistence",
+      "content": "JSON stores structured text data. Applications should validate schemas, write atomically through a temporary file, and preserve provenance and timestamps.",
+      "source_url": "https://docs.python.org/3/library/json.html",
+      "source_type": "official documentation"
+    },
+    {
+      "topic": "Supervised learning",
+      "content": "Supervised learning fits a model from labeled examples. Keep training and held-out evaluation data separate; metrics only describe the evaluated dataset and distribution.",
+      "source_url": "https://scikit-learn.org/stable/supervised_learning.html",
+      "source_type": "official documentation"
+    },
+    {
+      "topic": "Decision trees",
+      "content": "Decision trees can model classification and regression. Constrain depth and leaf sizes to reduce overfitting, and evaluate on held-out examples.",
+      "source_url": "https://scikit-learn.org/stable/modules/tree.html",
+      "source_type": "official documentation"
+    },
+    {
+      "topic": "PyTorch",
+      "content": "PyTorch provides tensor operations, automatic differentiation, neural-network modules, and optimization tools for training models.",
+      "source_url": "https://pytorch.org/docs/stable/index.html",
+      "source_type": "official documentation"
+    },
+    {
+      "topic": "Wikipedia API",
+      "content": "Wikipedia exposes a MediaWiki Action API and REST summary endpoints. Retrieved summaries should retain their page URLs and be checked against authoritative primary sources.",
+      "source_url": "https://www.mediawiki.org/wiki/API:Main_page",
+      "source_type": "official documentation"
+    },
+    {
+      "topic": "OpenStreetMap geocoding",
+      "content": "Nominatim provides OpenStreetMap-based geocoding. Clients must follow its usage policy, identify themselves, limit request frequency, and attribute OpenStreetMap data.",
+      "source_url": "https://operations.osmfoundation.org/policies/nominatim/",
+      "source_type": "official service policy"
+    }
+  ],
+  "user_feedback": [],
+  "web_knowledge": [],
+  "prediction_reviews": [],
+  "address_queries": []
+}
