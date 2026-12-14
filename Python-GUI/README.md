@@ -13,12 +13,15 @@ The Knowledge Base tab and `knowledge_base/CHIMERA_MODEL_KNOWLEDGE.md` cover:
 
 These are assistant-authored educational notes, not ChatGPT proprietary training data or model weights.
 
-## Four trained model components
+## Six trained model components
 
-1. Character-level GRU text model: next-character prediction over sanitized technical notes.
-2. Causal 1D CNN text model: next-character prediction with left-only padding.
-3. Two-layer GRU sequence classifier: controlled synthetic secure-random vs deliberately weak byte-pattern examples.
-4. 1D CNN sequence classifier: same synthetic sequence task.
+1. Character-level GRU language model: next-character prediction over sanitized technical notes.
+2. Causal 1D CNN language model: next-character prediction with left-only padding.
+3. Two-layer causal Transformer language model: masked self-attention for next-character prediction.
+4. Two-layer GRU sequence classifier: controlled synthetic random-vs-patterned byte examples.
+5. 1D CNN sequence classifier: the same synthetic sequence task.
+6. Hybrid CNN-GRU sequence classifier: parallel convolutional and recurrent feature extraction.
+The three language heads are fused by averaging logits; the three sequence classifiers are fused by averaging class probabilities. All six components are trained into one checkpoint and validated with a forward-pass smoke test.
 
 The classifier metrics are synthetic-only; they do not establish real-world wallet security or production entropy quality. These compact models are educational, not general-purpose chat assistants, and cannot recover private keys from public addresses.
 
@@ -84,6 +87,6 @@ The included CNN/GRU system is a locally trainable educational research model (c
 
 ## Integrated Smart Model and icon set
 
-The Smart Model trains a causal character CNN and a GRU language model alongside CNN and GRU sequence classifiers. The integrated model fuses the two language-model logits and averages the two classifier probability distributions; the training script runs a forward-pass and probability-normalization smoke test before writing the checkpoint. Synthetic sequence validation is a controlled research exercise, not a cryptographic-security test or a general-purpose intelligence benchmark.
+The Smart Model jointly trains a character GRU, causal character CNN, causal Transformer language model, GRU sequence classifier, CNN sequence classifier, and hybrid CNN-GRU classifier. The integrated model fuses three language-model logits and averages three classifier probability distributions; the training script runs a six-component forward-pass and probability-normalization smoke test before writing the checkpoint. Synthetic sequence validation is a controlled research exercise, not a cryptographic-security test or a general-purpose intelligence benchmark.
 
 The desktop uses the stored `assets/icons/app.png` artwork for its Chimera application icon and generates matching ICO/ICNS/PNG formats at startup/build time. Contextual toolbar and action icons are generated under `assets/icons/` (brain, wallet, database, search, save, send, folder, network, chart, refresh, address, settings); existing code, science, security, and terminal icons remain in use. See `assets/icons/ICON_MAP.md`.
