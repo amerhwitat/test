@@ -6,6 +6,7 @@ import sys
 import tkinter as tk
 from tkinter import ttk,filedialog,messagebox
 from core import audit_csv,derive_addresses
+from bulk_audit import audit_dataset, check_balances
 from training import train, prepare_corpus
 RESOURCE=Path(getattr(sys,'_MEIPASS',Path(__file__).resolve().parent))
 ROOT=Path.home()/'ChimeraPythonGUIData' if getattr(sys,'frozen',False) else Path(__file__).resolve().parent
@@ -18,9 +19,9 @@ class App(tk.Tk):
   top=ttk.Frame(self,padding=14);top.pack(fill='x');ttk.Label(top,text='CHIMERA PYTHON-GUI',font=('Segoe UI',18,'bold')).pack(anchor='w');ttk.Label(top,text='Unified repository tools · cryptographic test-vector audit · synthetic GRU research').pack(anchor='w')
   nb=ttk.Notebook(self);nb.pack(fill='both',expand=True,padx=14,pady=8)
   self.tabs={}
-  for name in ['Overview','Repositories','Crypto Sources','Collect Sources','CSV Audit','Address Derivation','Smart Model']:
+  for name in ['Overview','Repositories','Crypto Sources','Collect Sources','CSV Audit','Address Derivation','Bulk Address Audit','Smart Model']:
    f=ttk.Frame(nb,padding=14);nb.add(f,text=name);self.tabs[name]=f
-  self._overview();self._repos();self._sources();self._collector();self._audit();self._derive();self._rnn()
+  self._overview();self._repos();self._sources();self._collector();self._audit();self._derive();self._bulk();self._rnn()
   ttk.Label(self,textvariable=self.status,relief='sunken',anchor='w',padding=6).pack(fill='x',side='bottom')
  def _overview(self):
   f=self.tabs['Overview'];ttk.Label(f,text='One desktop application for the Python-GUI project',font=('Segoe UI',16,'bold')).pack(anchor='w')
@@ -89,6 +90,55 @@ class App(tk.Tk):
   try:r=derive_addresses(self.key.get())
   except Exception as e:messagebox.showerror('Derivation error',str(e));return
   self.key.set('');self.addr_text.delete('1.0','end');self.addr_text.insert('end',json.dumps(r,indent=2)+'\nPrivate-key input cleared and not exported.')
+ def _bulk(self):
+  f=self.tabs['Bulk Address Audit']
+  ttk.Label(f,text='Import CSV/TXT datasets containing public_address/address, public_key/public_key_hex and optionally private_key/private_key_hex. Supplied keys are checked locally and never included in reports.',wraplength=950).pack(anchor='w')
+  ttk.Label(f,text='Address-only rows can be monitored using a read-only public blockchain API. This tool does not guess keys, recover unknown private keys, sign transactions or transfer funds.',wraplength=950).pack(anchor='w',pady=5)
+  row=ttk.Frame(f);row.pack(fill='x',pady=6)
+  self.bulk_path=tk.StringVar()
+  ttk.Entry(row,textvariable=self.bulk_path).pack(side='left',fill='x',expand=True)
+  ttk.Button(row,text='Import CSV/TXT',command=self._bulk_browse).pack(side='left',padx=4)
+  ttk.Button(row,text='Verify supplied data',command=self._bulk_audit).pack(side='left')
+  ttk.Button(row,text='Check public balances',command=self._bulk_balances).pack(side='left',padx=4)
+  self.bulk_text=tk.Text(f,height=23,wrap='word');self.bulk_text.pack(fill='both',expand=True)
+  self.bulk_rows=[];self.bulk_addresses=[]
+ def _bulk_browse(self):
+  p=filedialog.askopenfilename(filetypes=[('CSV or text','*.csv *.txt'),('All files','*.*')])
+  if p:self.bulk_path.set(p)
+ def _bulk_audit(self):
+  p=self.bulk_path.get()
+  if not p:return
+  try:
+   rows=audit_dataset(p);self.bulk_rows=rows
+   self.bulk_addresses=sorted({r['address'] for r in rows if r.get('address')})
+   out=ROOT/'reports';out.mkdir(exist_ok=True)
+   stamp=datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')
+   (out/f'bulk-audit-{stamp}.json').write_text(json.dumps(rows,indent=2),encoding='utf-8')
+   self.bulk_text.delete('1.0','end')
+   self.bulk_text.insert('end',f'Imported {len(rows)} rows; {len(self.bulk_addresses)} unique public addresses.\\nReports omit private-key material.\\n\\n')
+   for r in rows:self.bulk_text.insert('end',f"Row {r['row']}: {r['status']} | {r.get('address') or '(no address)'}\\n")
+   self.status.set(f'Bulk verification complete: {len(rows)} rows')
+  except Exception as e:messagebox.showerror('Bulk import/verification failed',str(e))
+ def _bulk_balances(self):
+  if not self.bulk_addresses:
+   messagebox.showinfo('No addresses','Import and verify an address dataset first.');return
+  if not messagebox.askyesno('Read-only balance lookup',f'Query public blockchain data for {len(self.bulk_addresses)} addresses? This uses a public read-only explorer service.'):return
+  threading.Thread(target=self._bulk_balance_worker,daemon=True).start()
+  self.status.set('Checking public address balances...')
+ def _bulk_balance_worker(self):
+  try:
+   def progress(i,n,address):self.after(0,lambda:self.status.set(f'Balance lookup {i}/{n}: {address[:14]}…'))
+   results=check_balances(self.bulk_addresses,progress=progress)
+   out=ROOT/'reports';out.mkdir(exist_ok=True)
+   stamp=datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')
+   (out/f'public-address-balances-{stamp}.json').write_text(json.dumps(results,indent=2),encoding='utf-8')
+   nonzero=[r for r in results if r.get('balance_sats',0)>0]
+   def done():
+    self.bulk_text.insert('end',f'\\nBalance lookup complete: {len(results)} addresses; {len(nonzero)} with non-zero balances.\\n')
+    for r in nonzero:self.bulk_text.insert('end',f"NON-ZERO: {r['address']} | {r['balance_sats']} sats | {r['balance_btc']:.8f} BTC\\n")
+    self.status.set(f'Balance lookup complete — {len(nonzero)} non-zero addresses saved')
+   self.after(0,done)
+  except Exception as e:self.after(0,lambda:messagebox.showerror('Balance lookup failed',str(e)))
  def _rnn(self):
   f=self.tabs['Smart Model']
   self.corpus_path=RESOURCE/'data'/'training_corpus.txt'

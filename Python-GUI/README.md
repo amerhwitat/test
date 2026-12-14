@@ -27,3 +27,9 @@ Run on the target OS (PyInstaller does not cross-compile): bash build_linux.sh, 
 
 ## Security and scientific limits
 Never enter wallet seeds or keys controlling funds. No real wallet secrets are used for model training. Synthetic validation accuracy measures only the synthetic weak-generator experiment, not wallet-key recovery. Exact address derivation and verification remain deterministic cryptographic operations.
+
+
+## Bulk Address Audit (safe, read-only)
+Import CSV files with `address`/`public_address`, optional `public_key`/`public_key_hex`, and optional `private_key`/`private_key_hex`; or TXT files with one public address per line. Supplied keys are checked by exact forward derivation, and supplied public keys are checked against addresses and private keys where available. Reports never include private-key values.
+
+The balance monitor queries the public read-only mempool.space address API and reports confirmed plus mempool net balance. It has no wallet signing, private-key guessing, transaction creation, or transfer functionality. Use it only for addresses you are authorized to monitor. Public explorer availability and rate limits apply.
