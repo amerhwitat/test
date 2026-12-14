@@ -103,3 +103,30 @@ Pipelines should be deterministic, observable, restartable and auditable. Track 
 Interfaces need clear hierarchy, labels, keyboard navigation, visible focus, scalable text, sufficient contrast and non-blocking progress. Icons need text labels or accessible names. Avatars are decorative and are not authentication. Provide a neutral default avatar.
 
 The bundled Chimera models are compact educational research models, not general-purpose assistants. The text models learn character-level statistical patterns; CNN/GRU classifiers use controlled synthetic byte patterns. Their metrics do not prove real-world key safety, production entropy quality or detection of arbitrary weak random generators. They cannot recover private keys from addresses. Treat model outputs as research signals requiring independent verification.
+
+
+## 13. Bitcoin wallet-generation anomaly research (sanitized public metadata)
+
+### Research question and evidence classes
+Historical community reports describe possible weak or unsafe wallet-generation practices in which public blockchain identifiers or public text were incorrectly reused as deterministic secret material. The reported source categories include block identifiers, transaction identifiers, Merkle roots, and repeated hashing of human-readable words or public address strings. These are incident hypotheses and reported observations, not proof that a particular wallet provider, exchange, mining pool, or developer was compromised. Preserve source attribution and distinguish reported claims from independently verified chain facts.
+
+Public blockchain identifiers such as block hashes, transaction IDs, and Merkle roots are public metadata. They can be classified by their role and checked against independently operated block explorers or full-node data. A public identifier must never be transformed into a private key, used as a signing secret, or treated as evidence that a wallet was safely generated. Likewise, a SHA-256 digest of a public address is not an acceptable key-generation method: the digest would be predictable to anyone who knows the address and is not a secure random secret.
+
+### Safe detection and defensive analysis tasks
+A defensive model may:
+- classify a record as a block hash, transaction ID, Merkle root, public address, public-key encoding, or ordinary text using schema and provenance;
+- flag code paths that feed public identifiers, user names, timestamps, fixed constants, or unsalted public strings into wallet secret-generation APIs;
+- review wallet-generation source code for CSPRNG use, correct entropy handling, key derivation, dependency integrity, and suspicious deterministic fallback paths;
+- correlate public transaction timestamps, inputs, outputs, and address reuse to describe possible rapid fund movement without asserting ownership or intent;
+- produce provenance-aware incident timelines and distinguish confirmed transaction facts from a report author's interpretation;
+- recommend remediation: stop affected wallet generation, preserve forensic logs without secrets, rotate/recreate keys in a trusted wallet where appropriate, move funds only under the legitimate owner's control, review builds and dependencies, and notify affected users through an incident-response process.
+
+### Cryptographic and evidentiary limits
+A cryptographic hash is deterministic and public when its input is public. Hashing a public value does not create entropy. A secure wallet must obtain secret key material from a cryptographically secure random-number generator or a standardized, properly implemented secret-seed derivation process. Never use a language model, blockchain data, public keys, public addresses, transaction metadata, or a list of candidate values to generate, predict, rank, recover, test, or access private keys.
+
+Transaction timing and consolidation patterns can support an investigation but do not by themselves establish theft, malware, insider involvement, common ownership, or intent. Address clustering is probabilistic and can be confounded by exchanges, custodians, CoinJoin, shared wallets, batching, and service architecture. Label conclusions as hypotheses unless supported by independent forensic evidence.
+
+### Training boundary and limitations
+This section is intentionally curated prose, not a dataset of raw address/digest pairs. Public addresses and public identifiers from the supplied OCR were not copied into model targets. WIF strings, raw private-key scalars, SHA-256 outputs explicitly described as private keys, secret candidates, and key-prediction records are excluded. The model may learn terminology and defensive review concepts from this section; it is not trained to derive private keys, match public identifiers to secret scalars, or identify spendable wallets.
+
+The current sequence-risk classifier is trained on controlled synthetic random-versus-patterned byte sequences. Its metrics do not measure detection of real compromised wallets, malicious wallet software, weak entropy in production, or suspicious blockchain fund flows. Any production detector needs a separately curated, independently labeled, non-secret public-metadata dataset and a leakage-resistant evaluation.
