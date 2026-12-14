@@ -1,0 +1,185 @@
+{
+  "schema": "python-gui-curated-programs-v1",
+  "programs": [
+    {
+      "name": "Python-GUI Source Catalog",
+      "repo": "test",
+      "path": "Python-GUI/main.py",
+      "url": "https://github.com/amerhwitat/test/blob/main/Python-GUI/main.py",
+      "kind": "gui",
+      "risk": "standard",
+      "description": "Repository inventory browser and source catalog."
+    },
+    {
+      "name": "Chimera ISO Tool",
+      "repo": "ChimeraIIOS",
+      "path": "ISO-Tool/python/launch_gui.py",
+      "url": "https://github.com/amerhwitat/ChimeraIIOS/blob/main/ISO-Tool/python/launch_gui.py",
+      "kind": "gui",
+      "risk": "review",
+      "description": "ISO Tool GUI; review build commands, toolchain dependencies and host-side effects before running."
+    },
+    {
+      "name": "Aurora Desktop",
+      "repo": "ChimeraIIOS",
+      "path": "desktop/python/chimera_desktop.py",
+      "url": "https://github.com/amerhwitat/ChimeraIIOS/blob/main/desktop/python/chimera_desktop.py",
+      "kind": "gui",
+      "risk": "standard",
+      "description": "Chimera Aurora desktop Python application."
+    },
+    {
+      "name": "Aurora Flash Tool GUI",
+      "repo": "ChimeraIIOS",
+      "path": "desktop/aurora/aurora_flash_tool_gui.py",
+      "url": "https://github.com/amerhwitat/ChimeraIIOS/blob/main/desktop/aurora/aurora_flash_tool_gui.py",
+      "kind": "gui",
+      "risk": "review",
+      "description": "Flash-tool GUI; review device targets and destructive write operations before execution."
+    },
+    {
+      "name": "Chimera Installer",
+      "repo": "ChimeraIIOS",
+      "path": "installer/chimera_installer.py",
+      "url": "https://github.com/amerhwitat/ChimeraIIOS/blob/main/installer/chimera_installer.py",
+      "kind": "gui",
+      "risk": "review",
+      "description": "Installer entry point; requires explicit review of disk and partition operations."
+    },
+    {
+      "name": "Octavian ISO Tool",
+      "repo": "OctavianOS",
+      "path": "vendor/chimera-ii-os/source/ISO-Tool/python/launch_gui.py",
+      "url": "https://github.com/amerhwitat/OctavianOS/blob/main/vendor/chimera-ii-os/source/ISO-Tool/python/launch_gui.py",
+      "kind": "gui",
+      "risk": "review",
+      "description": "Vendored ISO Tool GUI; verify provenance and avoid duplicate packaging with ChimeraIIOS."
+    },
+    {
+      "name": "NLP ISO Tool",
+      "repo": "nlp",
+      "path": "ISO-Tool/python/launch_gui.py",
+      "url": "https://github.com/amerhwitat/nlp/blob/main/ISO-Tool/python/launch_gui.py",
+      "kind": "gui",
+      "risk": "review",
+      "description": "NLP repository's ISO Tool GUI source."
+    },
+    {
+      "name": "NLP Search GUI",
+      "repo": "nlp",
+      "path": "search_gui.py",
+      "url": "https://github.com/amerhwitat/nlp/blob/main/search_gui.py",
+      "kind": "gui",
+      "risk": "standard",
+      "description": "Search and research desktop interface."
+    },
+    {
+      "name": "NLP Bitcoin Testnet GUI",
+      "repo": "nlp",
+      "path": "btc_testnet_gui.py",
+      "url": "https://github.com/amerhwitat/nlp/blob/main/btc_testnet_gui.py",
+      "kind": "gui",
+      "risk": "review",
+      "description": "Testnet-oriented cryptocurrency GUI; use test networks and inspect configuration."
+    },
+    {
+      "name": "SEO Tool GUI",
+      "repo": "general",
+      "path": "SEO-Tool/SEO_Tool/gui.py",
+      "url": "https://github.com/amerhwitat/general/blob/master/SEO-Tool/SEO_Tool/gui.py",
+      "kind": "gui",
+      "risk": "standard",
+      "description": "SEO research and document utility GUI."
+    },
+    {
+      "name": "Email Extractor GUI",
+      "repo": "general",
+      "path": "email_extractor/ui_pyqt/main.py",
+      "url": "https://github.com/amerhwitat/general/blob/master/email_extractor/ui_pyqt/main.py",
+      "kind": "gui",
+      "risk": "review",
+      "description": "Email extraction desktop UI; review privacy, consent and network behavior."
+    },
+    {
+      "name": "Email Keyword Crawler",
+      "repo": "general",
+      "path": "EmailKeywordCrawler/python/main.py",
+      "url": "https://github.com/amerhwitat/general/blob/master/EmailKeywordCrawler/python/main.py",
+      "kind": "cli",
+      "risk": "review",
+      "description": "Email keyword crawler CLI; review scope and consent before use."
+    },
+    {
+      "name": "BizX Desktop GUI",
+      "repo": "BizX",
+      "path": "python/bizx/gui.py",
+      "url": "https://github.com/amerhwitat/BizX/blob/main/python/bizx/gui.py",
+      "kind": "gui",
+      "risk": "standard",
+      "description": "BizX unified Python desktop GUI."
+    },
+    {
+      "name": "BizX Game Launcher",
+      "repo": "BizX",
+      "path": "python/bizx/game_launcher.py",
+      "url": "https://github.com/amerhwitat/BizX/blob/main/python/bizx/game_launcher.py",
+      "kind": "gui",
+      "risk": "standard",
+      "description": "BizX game launcher."
+    },
+    {
+      "name": "BizXtreme Desktop GUI",
+      "repo": "BizXtreme",
+      "path": "python/bizxtreme/gui.py",
+      "url": "https://github.com/amerhwitat/BizXtreme/blob/main/python/bizxtreme/gui.py",
+      "kind": "gui",
+      "risk": "standard",
+      "description": "BizXtreme unified Python desktop GUI."
+    },
+    {
+      "name": "BizXtreme Game Launcher",
+      "repo": "BizXtreme",
+      "path": "python/bizxtreme/game_launcher.py",
+      "url": "https://github.com/amerhwitat/BizXtreme/blob/main/python/bizxtreme/game_launcher.py",
+      "kind": "gui",
+      "risk": "standard",
+      "description": "BizXtreme game launcher."
+    },
+    {
+      "name": "PDF Reader GUI",
+      "repo": "PDFreaderPY",
+      "path": "pdfreader_gui.py",
+      "url": "https://github.com/amerhwitat/PDFreaderPY/blob/main/pdfreader_gui.py",
+      "kind": "gui",
+      "risk": "standard",
+      "description": "PDF reader desktop application."
+    },
+    {
+      "name": "Python App Hub",
+      "repo": "amerhwitat.github.io",
+      "path": "apps/python-app-hub/python_app_hub.py",
+      "url": "https://github.com/amerhwitat/amerhwitat.github.io/blob/main/apps/python-app-hub/python_app_hub.py",
+      "kind": "gui",
+      "risk": "standard",
+      "description": "Python app catalog and launcher from the project website."
+    },
+    {
+      "name": "Crypto Research GUI",
+      "repo": "bruteforce",
+      "path": "crypto_research_gui.py",
+      "url": "https://github.com/amerhwitat/bruteforce/blob/main/crypto_research_gui.py",
+      "kind": "gui",
+      "risk": "review",
+      "description": "Educational cryptography research GUI; review code and keep use to authorized local test material."
+    },
+    {
+      "name": "Crypto GUI",
+      "repo": "eth-key-check",
+      "path": "crypto_gui.py",
+      "url": "https://github.com/amerhwitat/eth-key-check/blob/main/crypto_gui.py",
+      "kind": "gui",
+      "risk": "restricted",
+      "description": "Cryptocurrency key/address checking tool. Launcher blocks execution pending a separate authorization and safety review."
+    }
+  ]
+}
