@@ -18,7 +18,7 @@ def test_rejects_secret_like_content(tmp_path):
         store.add_feedback("Question", "password=supersecret")
 
 def test_prediction_review_reports_accuracy(tmp_path):
-    store = learninging = learning_hub.LearningStore(tmp_path / "learning.json")
+    store = learning_hub.LearningStore(tmp_path / "learning.json")
     store.add_prediction_review({"temperature": 22}, "warm", "warm")
     store.add_prediction_review({"temperature": 4}, "warm", "cold")
     result = learning_hub.review_prediction_history(store)
@@ -38,3 +38,9 @@ def test_address_lookup_normalizes_results(monkeypatch):
     result = learning_hub.lookup_address("Amman, Jordan")
     assert result[0]["display_name"] == "Amman, Jordan"
     assert result[0]["latitude"] == "31.95"
+
+def test_seeded_knowledge_and_local_retrieval(tmp_path):
+    store = learning_hub.LearningStore(tmp_path / "learning.json")
+    results = learning_hub.search_local_knowledge(store, "Tkinter GUI event loop")
+    assert results
+    assert results[0]["title"] == "Tkinter GUI"
