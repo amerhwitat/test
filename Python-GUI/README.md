@@ -48,3 +48,30 @@ python3.14 crypto_wallet_gui.py
 ```
 
 It uses `crypto_wallet_sources.json` to index discovered Python candidates, opens their GitHub source, and can launch a collected local copy after a confirmation prompt. Run `collect_convert.py` first; the launcher does not download or copy sources itself. The index is a discovery list, not a verified exhaustive set. Review every source before execution. Never provide seed phrases or private keys to this GUI.
+
+
+## Program Workbench GUI and PyInstaller
+
+The new program_hub.py provides a unified desktop GUI for discovered standalone Python entry points across the repository inventory. It includes repository/program filtering, source preview, GitHub links, argument entry, execution output, stop control, and minimize/maximize/restore buttons. The hub runs only collected local sources and asks for confirmation before execution. Credential cracking/private-key guessing paths are marked restricted and blocked.
+
+Scan collected repositories for __main__ guards and GUI/CLI imports:
+
+```bash
+python3.14 scan_entrypoints.py --root collected --output entrypoints.generated.json
+python3.14 program_hub.py
+```
+
+Build the hub as a platform-native executable:
+
+```bash
+python3.14 -m pip install -r requirements-build.txt
+pyinstaller --clean --noconfirm --onefile --windowed --name Python-GUI \
+  --add-data "programs.json:." \
+  --add-data "entrypoints.generated.json:." \
+  --add-data "collected:collected" \
+  program_hub.py
+```
+
+Use a semicolon rather than a colon as PyInstaller's --add-data separator on Windows. PyInstaller builds are OS-specific; CI builds Windows, macOS and Linux separately and uploads one artifact per platform.
+
+The executable is a GUI workbench containing the collected source tree. It is not a claim that every discovered script has been converted into a separately dependency-complete executable. A selected program may require third-party packages, native tools, credentials, hardware, or OS permissions not included in the hub. Review its per-repository requirements before running. Use separate per-application PyInstaller specs for independently distributable apps.
