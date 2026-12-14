@@ -29,30 +29,43 @@ def prepare_corpus(zip_path,attachment_path=None,output_dir="data"):
    add(name,z.read(info).decode("utf-8",errors="replace"),"ZIP")
  if attachment_path and Path(attachment_path).is_file():
   p=Path(attachment_path);add(p.name,p.read_text(encoding="utf-8",errors="replace"),"attachment")
+ knowledge_path=Path(__file__).resolve().parent/"knowledge_base"/"CHIMERA_MODEL_KNOWLEDGE.md"
+ if knowledge_path.is_file():
+  notes=knowledge_path.read_text(encoding="utf-8",errors="replace")
+  parts.append("\n\n### SOURCE: MODEL_AUTHORED_KNOWLEDGE (assistant-authored curated reference notes)\n\n"+notes+"\n")
+  included.append({"name":knowledge_path.name,"source":"assistant-authored curated reference notes","characters":len(notes),"redactions":{}})
  corpus="".join(parts)
  if len(corpus.strip())<100:raise ValueError("Sanitized corpus is too small; add research text notes.")
  (out/"training_corpus.txt").write_text(corpus,encoding="utf-8")
  manifest={"schema_version":1,"corpus_file":"training_corpus.txt","characters":len(corpus),"included_sources":included,"excluded_sources":excluded,"redaction_totals":totals,"policy":"No private-key/WIF/mnemonic values, candidate-key predictions or address lists are language-model targets."}
  (out/"training_corpus_manifest.json").write_text(json.dumps(manifest,indent=2),encoding="utf-8")
  return manifest
-def train(progress=None,epochs=2,samples=160,corpus_path=None):
+def train(progress=None,epochs=10,samples=1024,corpus_path=None):
  import numpy as np,torch
  import torch.nn as nn
  from torch.utils.data import DataLoader,TensorDataset
  torch.manual_seed(42);rng=np.random.default_rng(42)
  if corpus_path is None:corpus_path=Path(__file__).resolve().parent/"data"/"training_corpus.txt"
  text=Path(corpus_path).read_text(encoding="utf-8",errors="replace")
+ knowledge_path=Path(__file__).resolve().parent/"knowledge_base"/"CHIMERA_MODEL_KNOWLEDGE.md"
+ knowledge_marker="### SOURCE: MODEL_AUTHORED_KNOWLEDGE"
+ knowledge_included=False
+ if knowledge_path.is_file() and knowledge_marker not in text:
+  notes=knowledge_path.read_text(encoding="utf-8",errors="replace")
+  text += "\n\n"+knowledge_marker+" (assistant-authored curated reference notes)\n\n"+notes+"\n"
+  knowledge_included=True
+ elif knowledge_marker in text: knowledge_included=True
  if len(text)<100:raise ValueError("Need at least 100 sanitized text characters.")
  vocab=sorted(set(text));stoi={c:i for i,c in enumerate(vocab)};seq=min(96,max(24,len(text)//16));ids=np.array([stoi[c] for c in text],dtype=np.int64);usable=(len(ids)-1)//seq*seq
  lx=torch.tensor(ids[:usable].reshape(-1,seq),dtype=torch.long);ly=torch.tensor(ids[1:usable+1].reshape(-1,seq),dtype=torch.long)
  class LM(nn.Module):
   def __init__(self):
-   super().__init__();self.emb=nn.Embedding(len(vocab),32);self.rnn=nn.GRU(32,48,num_layers=10,batch_first=True,dropout=.1);self.out=nn.Linear(48,len(vocab))
+   super().__init__();self.emb=nn.Embedding(len(vocab),32);self.rnn=nn.GRU(32,48,num_layers=2,batch_first=True,dropout=.1);self.out=nn.Linear(48,len(vocab))
   def forward(self,x):
    y,_=self.rnn(self.emb(x));return self.out(y)
  class Detector(nn.Module):
   def __init__(self):
-   super().__init__();self.rnn=nn.GRU(8,64,num_layers=10,batch_first=True,dropout=.1);self.out=nn.Sequential(nn.Linear(64,48),nn.ReLU(),nn.Linear(48,2))
+   super().__init__();self.rnn=nn.GRU(8,48,num_layers=2,batch_first=True,dropout=.1);self.out=nn.Sequential(nn.Linear(48,48),nn.ReLU(),nn.Linear(48,2))
   def forward(self,x):
    _,h=self.rnn(x);return self.out(h[-1])
  class Bundle(nn.Module):
@@ -86,6 +99,12 @@ def train(progress=None,epochs=2,samples=160,corpus_path=None):
   avg=total/max(1,len(dl));losses.append(avg);rewards.append(reward_sum/max(1,len(dl)))
   if progress:progress(max(1,epochs)+ep+1,max(1,epochs)*2,avg)
  model.eval()
- with torch.no_grad():acc=float((model.risk_detector(vx.to(device)).argmax(1).cpu()==vy).float().mean()) if len(vy) else 0.
- report={"model":"Chimera Smart Research Model","components":["10-layer character-level GRU language model","10-layer synthetic weak-RNG detector","REINFORCE reward policy"],"language_model":{"training_characters":len(text),"vocabulary_size":len(vocab),"epochs":max(1,epochs),"losses":lm_losses},"risk_detector":{"input_bits":256,"layout":"32 time steps x 8 bits per byte","synthetic_samples_per_class":samples,"validation_accuracy":acc,"losses":losses,"mean_epoch_reward":rewards},"device":str(device),"scope":"Text modeling and synthetic weak-generator classification only; no cryptographic inversion or wallet-key recovery."}
+ with torch.no_grad():
+  pred=model.risk_detector(vx.to(device)).argmax(1).cpu() if len(vy) else torch.empty(0,dtype=torch.long)
+  acc=float((pred==vy).float().mean()) if len(vy) else 0.
+  tp=int(((pred==1)&(vy==1)).sum());tn=int(((pred==0)&(vy==0)).sum())
+  fp=int(((pred==1)&(vy==0)).sum());fn=int(((pred==0)&(vy==1)).sum())
+  precision=tp/max(1,tp+fp);recall=tp/max(1,tp+fn);specificity=tn/max(1,tn+fp)
+  f1=2*precision*recall/max(1e-12,precision+recall);balanced=(recall+specificity)/2
+ report={"model":"Chimera Smart Research Model","components":["2-layer character-level GRU language model","2-layer synthetic weak-RNG detector","REINFORCE reward policy"],"language_model":{"training_characters":len(text),"vocabulary_size":len(vocab),"epochs":max(1,epochs),"losses":lm_losses},"risk_detector":{"input_bits":256,"layout":"32 time steps x 8 bits per byte","synthetic_samples_per_class":samples,"validation_accuracy":acc,"validation_precision":precision,"validation_recall":recall,"validation_f1":f1,"validation_balanced_accuracy":balanced,"validation_confusion_matrix":{"true_negative":tn,"false_positive":fp,"false_negative":fn,"true_positive":tp},"losses":losses,"mean_epoch_reward":rewards},"device":str(device),"scope":"Text modeling and synthetic weak-generator classification only; no cryptographic inversion or wallet-key recovery.","evaluation_caveat":"Synthetic-only validation does not establish real-world key security or detect arbitrary weak generators.","knowledge_base_included":knowledge_included,"knowledge_base_source":"knowledge_base/CHIMERA_MODEL_KNOWLEDGE.md" if knowledge_included else None}
  return model,report
