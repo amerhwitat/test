@@ -33,3 +33,11 @@ def test_evm_payment_uri_is_chain_bound_and_unsigned():
 def test_reject_invalid_payment_amounts(amount):
     with pytest.raises(ValueError):
         build_payment_request("Ethereum","0x"+"c"*40,amount)
+
+def test_bnb_uses_native_rpc_without_fabricating_history(monkeypatch):
+    import wallet_explorer
+    monkeypatch.setattr(wallet_explorer, "_rpc", lambda endpoint, method, params: "0xde0b6b3a7640000")
+    result=wallet_explorer.inspect_evm_address("BNB Smart Chain","0x"+"a"*40)
+    assert result["balance"] == "1"
+    assert result["history_available"] is False
+    assert result["transactions"] == []
