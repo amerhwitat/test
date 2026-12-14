@@ -60,6 +60,7 @@ class LearningStore:
             raise ValueError(f"Learning database is unreadable: {exc}") from exc
         if not isinstance(data, dict) or data.get("schema_version") != SCHEMA_VERSION:
             raise ValueError("Unsupported learning database schema.")
+        data.setdefault("curated_knowledge", DEFAULT_KNOWLEDGE.copy())
         for key in ("curated_knowledge", "user_feedback", "web_knowledge", "prediction_reviews", "address_queries"):
             if not isinstance(data.get(key), list):
                 raise ValueError(f"Invalid learning database section: {key}")
