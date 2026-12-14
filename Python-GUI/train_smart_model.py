@@ -17,7 +17,7 @@ def main():
   raise RuntimeError("Integrated CNN/GRU ensemble forward-pass validation failed.")
  if not torch.allclose(smoke["risk_probabilities"].sum(dim=-1),torch.ones(2),atol=1e-5):
   raise RuntimeError("Fused sequence-risk probabilities are not normalized.")
- report["ensemble_smoke_test"]={"passed":True,"language_logits_shape":list(smoke["language_logits"].shape),"risk_probabilities_shape":list(smoke["risk_probabilities"].shape)}
+ report["ensemble_smoke_test"]={"passed":True,"language_logits_shape":list(smoke["language_logits"].shape),"risk_probabilities_shape":list(smoke["risk_probabilities"].shape),"language_components":["GRU","causal CNN","causal Transformer"],"risk_components":["GRU","CNN","hybrid CNN-GRU"],"fused_probability_sums":smoke["risk_probabilities"].sum(dim=-1).cpu().tolist()}
  torch.save(model.state_dict(),out/"chimera_smart_model.pt");report["checkpoint_path"]="models/chimera_smart_model.pt"
  (out/"chimera_smart_model_report.json").write_text(json.dumps(report,indent=2),encoding="utf-8")
  print(json.dumps(report,indent=2))
