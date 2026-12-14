@@ -9,7 +9,7 @@ def audit_dataset(path):
     # Compatibility fields consumed by the existing GUI; no private-key contents
     # are read or passed to a derivation routine.
     return [{
-        "row":item["row"],"address":item.get("address"),"status":item["status"],
+        "row":item["row"],"address":item.get("address") if not item["address_type"].startswith(("Invalid","Missing")) else None,"status":item["status"],
         "address_type":item["address_type"],"public_key":item.get("public_key"),
         "public_key_type":item["public_key_type"],"transaction":item.get("transaction"),
         "private_key_present_in_source":item["private_key_present_in_source"],
