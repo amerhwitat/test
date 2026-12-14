@@ -487,8 +487,8 @@ class App(tk.Tk):
   f=self.tabs['Smart Model']
   self.corpus_path=RESOURCE/'data'/'training_corpus.txt'
   if not self.corpus_path.is_file(): self.corpus_path=ROOT/'data'/'training_corpus.txt'
-  ttk.Label(f,text='Character-level GRU and causal 1D CNN language models, plus GRU and CNN classifiers trained on controlled synthetic sequence patterns.',wraplength=900).pack(anchor='w')
-  ttk.Label(f,text='Text models train on curated technical notes; sequence classifiers train on synthetic controls only. Sensitive key/address/prediction datasets are excluded.',wraplength=900).pack(anchor='w',pady=6)
+  ttk.Label(f,text='Character-level GRU, causal 1D CNN and causal Transformer language models, plus GRU, CNN and hybrid CNN-GRU classifiers trained on controlled synthetic sequence patterns.',wraplength=900).pack(anchor='w')
+  ttk.Label(f,text='Three language heads are fused by averaging logits; three sequence heads are fused by averaging class probabilities. Language models use curated technical notes; sequence classifiers use synthetic controls only. Sensitive key/address/prediction datasets are excluded.',wraplength=900).pack(anchor='w',pady=6)
   row=ttk.Frame(f);row.pack(fill='x',pady=6)
   self.corpus_label=ttk.Label(row,text=f'Corpus: {self.corpus_path.name}');self.corpus_label.pack(side='left',fill='x',expand=True)
   self._asset_button(row,'Import ZIP corpus...',self._import_corpus,'folder.png',side='right')
@@ -496,7 +496,7 @@ class App(tk.Tk):
   self.epochs=tk.IntVar(value=5)
   ttk.Label(controls,text='Epochs').pack(side='left')
   ttk.Spinbox(controls,from_=1,to=20,textvariable=self.epochs,width=5).pack(side='left',padx=6)
-  self._asset_button(controls,'Train integrated CNN + GRU ensemble',self._start_train,'brain.png',side='left')
+  self._asset_button(controls,'Train integrated CNN + GRU + Transformer ensemble',self._start_train,'brain.png',side='left')
   self.bar=ttk.Progressbar(f,maximum=100);self.bar.pack(fill='x',pady=6)
   self.rnn_text=tk.Text(f,height=21,wrap='word');self.rnn_text.pack(fill='both',expand=True)
   self.rnn_text.insert('end','Import the supplied ZIP or use the bundled sanitized corpus, then train.\n')
@@ -516,7 +516,7 @@ class App(tk.Tk):
    messagebox.showerror('Corpus missing','Import a ZIP corpus before training.');return
   epochs=max(1,min(10,int(self.epochs.get())))
   threading.Thread(target=self._train,args=(epochs,),daemon=True).start()
-  self.status.set('Training CNN and GRU models...')
+  self.status.set('Training six integrated CNN, GRU and Transformer models...')
  def _train(self,epochs):
   try:
    def cb(i,n,l):self.after(0,lambda:self._progress(i,n,l))
