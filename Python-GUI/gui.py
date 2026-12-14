@@ -17,7 +17,7 @@ ROOT=Path.home()/'ChimeraPythonGUIData' if getattr(sys,'frozen',False) else Path
 ROOT.mkdir(parents=True,exist_ok=True)
 class App(tk.Tk):
  def __init__(self):
-  super().__init__();self.title('Chimera Python-GUI | Crypto Research Studio');self.geometry('1120x800');self.minsize(900,650);self.icon_cache={};self._set_app_icon()
+  super().__init__();self.title('Chimera Python-GUI | Integrated Smart Model Studio');self.geometry('1120x800');self.minsize(900,650);self.icon_cache={};self._set_app_icon()
   self.status=tk.StringVar(value='Ready — local processing');self.key=tk.StringVar();self.csv=tk.StringVar();self._ui()
  def _ui(self):
   top=ttk.Frame(self,padding=14);top.pack(fill='x')
@@ -41,7 +41,7 @@ class App(tk.Tk):
   self.tabs={}
   for name in ['Overview','Repositories','Crypto Sources','Collect Sources','CSV Audit','Address Derivation','Bulk Address Audit','Imported Utilities','Python Sources','Knowledge Base','I/O Reverse Engineering','Learning Hub','Smart Model','Wallet Explorer']:
    f=ttk.Frame(nb,padding=14);nb.add(f,text=name);self.tabs[name]=f
-  self._add_toolbar(top,nb);self._overview();self._repos();self._sources();self._collector();self._audit();self._derive();self._bulk();self._imported_tools();self._source_catalog();self._knowledge_base();self._io_workbench();self._learning_hub();self._rnn();self._wallet_explorer()
+  self._add_toolbar(top,nb);self._overview();self._repos();self._sources();self._collector();self._audit();self._derive();self._bulk();self._imported_tools();self._source_catalog();self._knowledge_base();self._io_workbench();self._learning_hub();self._rnn();self._wallet_explorer();self._decorate_buttons(self)
   ttk.Label(self,textvariable=self.status,relief='sunken',anchor='w',padding=6).pack(fill='x',side='bottom')
  def _overview(self):
   f=self.tabs['Overview'];ttk.Label(f,text='One desktop application for the Python-GUI project',font=('Segoe UI',16,'bold')).pack(anchor='w')
@@ -159,6 +159,34 @@ class App(tk.Tk):
     self.status.set(f'Balance lookup complete — {len(nonzero)} non-zero addresses saved')
    self.after(0,done)
   except Exception as e:self.after(0,lambda:messagebox.showerror('Balance lookup failed',str(e)))
+
+
+ def _decorate_buttons(self,parent):
+  """Apply contextual generated icons to buttons that do not already have artwork."""
+  rules=[
+   (("collect","terminal"),"terminal.png"),(("audit","security","verify"),"security.png"),
+   (("source","code","script"),"code.png"),(("smart model","train","learning","learn"),"brain.png"),
+   (("wallet","payment","transaction"),"wallet.png"),(("search","lookup","find"),"search.png"),
+   (("save","export","download","copy"),"save.png"),(("import","browse","open file","corpus"),"folder.png"),
+   (("repository","network","connect"),"network.png"),(("knowledge","database","history"),"database.png"),
+   (("metric","report","accuracy","chart"),"chart.png"),(("refresh","retrain","reload"),"refresh.png"),
+   (("address","geocode","location"),"address.png"),(("setting","configure","preference"),"settings.png")
+  ]
+  for child in parent.winfo_children():
+   if isinstance(child,ttk.Button):
+    try:
+     if not child.cget("image"):
+      label=child.cget("text").casefold()
+      asset=next((file for words,file in rules if any(word in label for word in words)),None)
+      if asset:
+       key="context_"+asset
+       if key not in self.icon_cache:
+        image=tk.PhotoImage(file=str(RESOURCE/"assets"/"icons"/asset)).subsample(3,3)
+        self.icon_cache[key]=image
+       child.configure(image=self.icon_cache[key],compound="left")
+    except (tk.TclError,AttributeError,OSError):
+     pass
+   self._decorate_buttons(child)
 
  def _set_app_icon(self):
   try:
