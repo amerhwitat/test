@@ -68,12 +68,13 @@ def main() -> int:
         else:
             risk = "standard"
         kind = "gui" if gui else ("cli" if cli or main_guard else "python")
+        branch = "master" if repo == "general" else "main"
         entries.append({
             "id": f"{repo}:{source_path.as_posix()}",
             "name": path.stem.replace("_", " ").replace("-", " ").title(),
             "repo": repo,
             "path": source_path.as_posix(),
-            "url": f"https://github.com/amerhwitat/{repo}/blob/main/{source_path.as_posix()}",
+            "url": f"https://github.com/amerhwitat/{repo}/blob/{branch}/{source_path.as_posix()}",
             "kind": kind,
             "risk": risk,
             "main_guard": main_guard,
