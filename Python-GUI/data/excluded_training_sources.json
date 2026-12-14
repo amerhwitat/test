@@ -1,0 +1,10 @@
+{
+  "date": "2026-12-15",
+  "excluded_file": "training_predictions.txt",
+  "source_archive": "python-btc.zip",
+  "observed_format": "target_hex ; input_hex ; predicted_target_hex ; status",
+  "inspection_finding": "The target field contains private-key-like 256-bit scalars and the input field contains elliptic-curve public-key encodings.",
+  "decision": "Excluded from model training, inference, and the I/O reverse-engineering workbench.",
+  "reason": "Prevent learning or automating private-key prediction from public keys.",
+  "safe_alternative": "Use only non-secret, non-credential input/output datasets. The I/O workbench rejects sensitive headers, public-key encodings, 256-bit hex values, and known wallet/key dataset filenames."
+}
