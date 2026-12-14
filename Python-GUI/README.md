@@ -32,7 +32,7 @@ python build_all.py --train --epochs 5 --samples-per-class 1024
 
 Run builds on the target operating system. Windows: `build_windows.bat`; Linux: `build_linux.sh`; macOS: `build_macos.sh`. The unified build script generates the Chimera icon and four generic avatars, compiles active modules, runs tests, optionally trains the models, creates a one-file PyInstaller executable, and assembles a release ZIP with the model report, knowledge base and available sanitized source/text archive.
 
-Windows output: `dist/ChimeraPythonGUI.exe` and `dist/ChimeraPythonGUI-Windows-Release.zip`.
+Windows output: `dist/ChimeraPythonGUI.exe` and `dist/ChimeraPythonGUI-Windows-Release.zip`. The GitHub Actions workflow `.github/workflows/build-python-gui.yml` builds the native Windows executable on `windows-latest` (alongside Linux and macOS builds) and uploads platform-specific artifacts. The Windows executable uses the stored `assets/icons/app.png` artwork converted to multi-resolution `chimera.ico`; the existing `terminal.png`, `security.png`, `code.png`, and `science.png` assets are used for GUI toolbar buttons. The workflow is triggered by changes under `Python-GUI/`.
 
 ## Imported sources and security
 
