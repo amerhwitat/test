@@ -65,8 +65,8 @@ lookup results. The UI exposes the database counts and provenance.
 - User corrections are stored as feedback examples, not silently treated as verified facts.
 - Public research is fetched from Wikipedia's public API and stored with source URLs and retrieval timestamps; entries remain marked `unreviewed`.
 - Address/place lookup uses OpenStreetMap Nominatim. Each explicit lookup is recorded locally; queried locations may be sensitive.
-- Prediction self-review compares a prediction with an actual output supplied by the user and reports aggregate accuracy. It does not silently mutate model weights; use verified, non-sensitive examples in a new train/validation run.
+- Prediction self-review compares a prediction with an actual output supplied by the user and reports aggregate accuracy. The user can prepare a new CNN/GRU corpus from curated notes, explicit corrections, verified outcomes, and web entries individually approved for training; the model checkpoint changes only after a separate training run.
 - Text resembling passwords, API tokens, private keys, wallet addresses, public-key dumps, or 256-bit hex material is rejected from the learning store.
-- Internet responses are bounded, source-attributed reference data. The application does not execute downloaded content or self-modify its code.
+- Internet responses are bounded, source-attributed reference data. Local search retrieves curated notes, user corrections, and collected summaries. The application does not execute downloaded content or self-modify its code.
 
 The bundled `training_predictions.txt` remains excluded: its documented target/input format contains private-key-like targets and elliptic-curve public keys. It must not be used to train a key-prediction system.
