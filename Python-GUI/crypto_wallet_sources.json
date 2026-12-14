@@ -1,6 +1,6 @@
 {
   "schema": "crypto-wallet-source-index-v1",
-  "note": "Discovery index, not a verified exhaustive inventory. Python files only; non-Python wallet implementations are excluded.",
+  "note": "Discovery index updated 2026-12-14 from recursive repository path inventory. It includes standalone GUI/CLI candidates and supporting modules; it is not a claim that each file is executable. Entries marked restricted are blocked by the GUI launcher.",
   "sources": [
     {
       "name": "Crypto Research GUI",
@@ -25,6 +25,254 @@
       "url": "https://github.com/amerhwitat/ChimeraIIOS/blob/main/desktop/aurora/aurora_crypto_center.py",
       "description": "Wallet/node catalog and integration UI; inspect dependencies and local configuration.",
       "risk": "review"
+    },
+    {
+      "name": "Bitcoin research script",
+      "repo": "nlp",
+      "path": "BTC.py",
+      "url": "https://github.com/amerhwitat/nlp/blob/main/BTC.py",
+      "description": "Bitcoin/address research utility; inspect network behavior and use test data.",
+      "risk": "review"
+    },
+    {
+      "name": "BTC scanner",
+      "repo": "nlp",
+      "path": "btc_scanner.py",
+      "url": "https://github.com/amerhwitat/nlp/blob/main/btc_scanner.py",
+      "description": "Bitcoin scanning utility; review all target addresses and network operations.",
+      "risk": "review"
+    },
+    {
+      "name": "BTC testnet GUI",
+      "repo": "nlp",
+      "path": "btc_testnet_gui.py",
+      "url": "https://github.com/amerhwitat/nlp/blob/main/btc_testnet_gui.py",
+      "description": "Testnet-focused GUI; keep use on test networks and review endpoints.",
+      "risk": "review"
+    },
+    {
+      "name": "Copilot BTC GUI",
+      "repo": "nlp",
+      "path": "copilot-btc-gui.py",
+      "url": "https://github.com/amerhwitat/nlp/blob/main/copilot-btc-gui.py",
+      "description": "BTC assistant GUI; inspect external service/API requirements.",
+      "risk": "review"
+    },
+    {
+      "name": "Burn-to-hex utility",
+      "repo": "nlp",
+      "path": "burn-to-hex.py",
+      "url": "https://github.com/amerhwitat/nlp/blob/main/burn-to-hex.py",
+      "description": "Hexadecimal conversion/processing utility.",
+      "risk": "review"
+    },
+    {
+      "name": "Random burn-to-hex utility",
+      "repo": "nlp",
+      "path": "burn-to-hex-rand.py",
+      "url": "https://github.com/amerhwitat/nlp/blob/main/burn-to-hex-rand.py",
+      "description": "Randomized hexadecimal processing utility; inspect generation semantics.",
+      "risk": "review"
+    },
+    {
+      "name": "Random burn-to-hex utility 002",
+      "repo": "nlp",
+      "path": "burn-to-hex-rand002.py",
+      "url": "https://github.com/amerhwitat/nlp/blob/main/burn-to-hex-rand002.py",
+      "description": "Second randomized hexadecimal processing variant.",
+      "risk": "review"
+    },
+    {
+      "name": "Public address generator",
+      "repo": "nlp",
+      "path": "gen-public-addrs.py",
+      "url": "https://github.com/amerhwitat/nlp/blob/main/gen-public-addrs.py",
+      "description": "Public-address generation utility; never use with private keys belonging to others.",
+      "risk": "review"
+    },
+    {
+      "name": "Public key utility",
+      "repo": "nlp",
+      "path": "pub-key-get.py",
+      "url": "https://github.com/amerhwitat/nlp/blob/main/pub-key-get.py",
+      "description": "Public-key extraction/conversion utility.",
+      "risk": "review"
+    },
+    {
+      "name": "Crack candidate 001",
+      "repo": "nlp",
+      "path": "crack001.py",
+      "url": "https://github.com/amerhwitat/nlp/blob/main/crack001.py",
+      "description": "Credential/private-key cracking candidate. Execution is blocked.",
+      "risk": "restricted"
+    },
+    {
+      "name": "Crack candidate 002",
+      "repo": "nlp",
+      "path": "crack002.py",
+      "url": "https://github.com/amerhwitat/nlp/blob/main/crack002.py",
+      "description": "Credential/private-key cracking candidate. Execution is blocked.",
+      "risk": "restricted"
+    },
+    {
+      "name": "Crack candidate 003",
+      "repo": "nlp",
+      "path": "crack003.py",
+      "url": "https://github.com/amerhwitat/nlp/blob/main/crack003.py",
+      "description": "Credential/private-key cracking candidate. Execution is blocked.",
+      "risk": "restricted"
+    },
+    {
+      "name": "Crack candidate 004",
+      "repo": "nlp",
+      "path": "crack004.py",
+      "url": "https://github.com/amerhwitat/nlp/blob/main/crack004.py",
+      "description": "Credential/private-key cracking candidate. Execution is blocked.",
+      "risk": "restricted"
+    },
+    {
+      "name": "Crack candidate 005",
+      "repo": "nlp",
+      "path": "crack005.py",
+      "url": "https://github.com/amerhwitat/nlp/blob/main/crack005.py",
+      "description": "Credential/private-key cracking candidate. Execution is blocked.",
+      "risk": "restricted"
+    },
+    {
+      "name": "Crack candidate 006",
+      "repo": "nlp",
+      "path": "crack006.py",
+      "url": "https://github.com/amerhwitat/nlp/blob/main/crack006.py",
+      "description": "Credential/private-key cracking candidate. Execution is blocked.",
+      "risk": "restricted"
+    },
+    {
+      "name": "Crack candidate 007",
+      "repo": "nlp",
+      "path": "crack007.py",
+      "url": "https://github.com/amerhwitat/nlp/blob/main/crack007.py",
+      "description": "Credential/private-key cracking candidate. Execution is blocked.",
+      "risk": "restricted"
+    },
+    {
+      "name": "BizX wallet module",
+      "repo": "BizX",
+      "path": "python/bizx/crypto_wallet.py",
+      "url": "https://github.com/amerhwitat/BizX/blob/main/python/bizx/crypto_wallet.py",
+      "description": "BizX wallet-related Python module; review signing and key-storage behavior.",
+      "risk": "review"
+    },
+    {
+      "name": "BizX crypto module",
+      "repo": "BizX",
+      "path": "python/bizx/modules/crypto.py",
+      "url": "https://github.com/amerhwitat/BizX/blob/main/python/bizx/modules/crypto.py",
+      "description": "Cryptography support module used by BizX.",
+      "risk": "review"
+    },
+    {
+      "name": "BizX marketplace payment policy",
+      "repo": "BizX",
+      "path": "marketplace/crypto/python/payment_policy.py",
+      "url": "https://github.com/amerhwitat/BizX/blob/main/marketplace/crypto/python/payment_policy.py",
+      "description": "Marketplace payment policy module; not assumed to be a standalone wallet.",
+      "risk": "review"
+    },
+    {
+      "name": "BizXtreme marketplace payment policy",
+      "repo": "BizXtreme",
+      "path": "marketplace/crypto/python/payment_policy.py",
+      "url": "https://github.com/amerhwitat/BizXtreme/blob/main/marketplace/crypto/python/payment_policy.py",
+      "description": "BizXtreme marketplace payment policy module.",
+      "risk": "review"
+    },
+    {
+      "name": "Ethereum balance scanner",
+      "repo": "eth-key-check",
+      "path": "balance_scanner.py",
+      "url": "https://github.com/amerhwitat/eth-key-check/blob/main/balance_scanner.py",
+      "description": "Balance scanner; verify address sources and rate limits.",
+      "risk": "review"
+    },
+    {
+      "name": "Crypto AI GUI",
+      "repo": "eth-key-check",
+      "path": "crypto_ai_gui.py",
+      "url": "https://github.com/amerhwitat/eth-key-check/blob/main/crypto_ai_gui.py",
+      "description": "Crypto AI research GUI; inspect data inputs and external dependencies.",
+      "risk": "review"
+    },
+    {
+      "name": "Crypto catalog",
+      "repo": "eth-key-check",
+      "path": "crypto_catalog.py",
+      "url": "https://github.com/amerhwitat/eth-key-check/blob/main/crypto_catalog.py",
+      "description": "Crypto catalog utility.",
+      "risk": "review"
+    },
+    {
+      "name": "Crypto database",
+      "repo": "eth-key-check",
+      "path": "crypto_database.py",
+      "url": "https://github.com/amerhwitat/eth-key-check/blob/main/crypto_database.py",
+      "description": "Crypto database utility.",
+      "risk": "review"
+    },
+    {
+      "name": "Crypto machine learning",
+      "repo": "eth-key-check",
+      "path": "crypto_ml.py",
+      "url": "https://github.com/amerhwitat/eth-key-check/blob/main/crypto_ml.py",
+      "description": "Crypto ML research module.",
+      "risk": "review"
+    },
+    {
+      "name": "Crypto reinforcement learning",
+      "repo": "eth-key-check",
+      "path": "crypto_rl.py",
+      "url": "https://github.com/amerhwitat/eth-key-check/blob/main/crypto_rl.py",
+      "description": "Crypto RL research module.",
+      "risk": "review"
+    },
+    {
+      "name": "Ethereum key checker GUI",
+      "repo": "eth-key-check",
+      "path": "crypto_gui.py",
+      "url": "https://github.com/amerhwitat/eth-key-check/blob/main/crypto_gui.py",
+      "description": "Key-checking tool; execution is blocked pending safety review.",
+      "risk": "restricted"
+    },
+    {
+      "name": "Ethereum sequence candidate",
+      "repo": "eth-key-check",
+      "path": "seq001.py",
+      "url": "https://github.com/amerhwitat/eth-key-check/blob/main/seq001.py",
+      "description": "Sequence/key candidate tool; execution is blocked.",
+      "risk": "restricted"
+    },
+    {
+      "name": "Bruteforce project 2",
+      "repo": "bruteforce",
+      "path": "project2.py",
+      "url": "https://github.com/amerhwitat/bruteforce/blob/main/project2.py",
+      "description": "Brute-force candidate; execution is blocked.",
+      "risk": "restricted"
+    },
+    {
+      "name": "Bruteforce project 3",
+      "repo": "bruteforce",
+      "path": "project3.py",
+      "url": "https://github.com/amerhwitat/bruteforce/blob/main/project3.py",
+      "description": "Brute-force candidate; execution is blocked.",
+      "risk": "restricted"
+    },
+    {
+      "name": "Python-GUI crypto wallet launcher",
+      "repo": "test",
+      "path": "Python-GUI/crypto_wallet_gui.py",
+      "url": "https://github.com/amerhwitat/test/blob/main/Python-GUI/crypto_wallet_gui.py",
+      "description": "Safe source catalog and local review launcher; restricted entries cannot be run.",
+      "risk": "standard"
     }
   ]
 }
