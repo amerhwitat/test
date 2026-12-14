@@ -113,6 +113,54 @@ class LearningStore:
         self._write(data)
         return item
 
+    def approve_web_knowledge(self, source_url: str) -> bool:
+        """Explicitly approve one source-linked web item for a later training export."""
+        if not source_url.startswith("https://"):
+            raise ValueError("Only HTTPS source URLs are accepted.")
+        data = self._read()
+        for item in data["web_knowledge"]:
+            if item.get("source_url") == source_url.rstrip("/"):
+                item["review_status"] = "user_reviewed"
+                item["reviewed_at"] = _now()
+                self._write(data)
+                return True
+        return False
+
+    def export_training_corpus(self, destination: str | Path) -> dict[str, Any]:
+        """Export only curated, user-corrected, and explicitly reviewed knowledge."""
+        data = self._read()
+        blocks = []
+        for item in data["curated_knowledge"]:
+            blocks.append(("CURATED: " + str(item.get("topic", "Reference")),
+                           _safe_text(item.get("content", "")),
+                           str(item.get("source_url", ""))))
+        for item in data["user_feedback"]:
+            if item.get("accepted"):
+                blocks.append(("USER CORRECTION: " + _safe_text(item.get("question", ""), 2000),
+                               _safe_text(item.get("correction", "")), "user_feedback"))
+        for item in data["web_knowledge"]:
+            if item.get("review_status") == "user_reviewed":
+                blocks.append(("WEB REFERENCE: " + _safe_text(item.get("title", ""), 500),
+                               _safe_text(item.get("summary", ""), 6000),
+                               str(item.get("source_url", ""))))
+        for item in data["prediction_reviews"]:
+            blocks.append(("VERIFIED I/O OUTCOME",
+                           "Input: " + json.dumps(item.get("inputs", {}), ensure_ascii=False)
+                           + "; predicted output: " + str(item.get("predicted_output"))
+                           + "; observed output: " + str(item.get("observed_output")),
+                           "user_verified_prediction_outcome"))
+        content = "\\n\\n".join(f"### {title}\\nSource: {source}\\n\\n{body}" for title, body, source in blocks)
+        if len(content) < 100:
+            raise ValueError("There is not enough reviewed knowledge to prepare a training corpus.")
+        target = Path(destination)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        tmp = target.with_suffix(target.suffix + ".tmp")
+        tmp.write_text(content + "\\n", encoding="utf-8")
+        tmp.replace(target)
+        return {"path": str(target), "characters": len(content), "records": len(blocks),
+                "included_web_sources": sum(1 for x in data["web_knowledge"] if x.get("review_status") == "user_reviewed"),
+                "excluded_unreviewed_web_sources": sum(1 for x in data["web_knowledge"] if x.get("review_status") != "user_reviewed")}
+
     def add_address_query(self, query: str, results: list[dict[str, Any]]) -> None:
         # Address lookups can reveal sensitive location interests; retain only if explicitly invoked.
         query = _safe_text(query, 500)
