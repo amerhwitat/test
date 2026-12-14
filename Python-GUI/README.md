@@ -1,53 +1,43 @@
-# Python-GUI — Chimera Smart Research Studio
+# Chimera Python-GUI — Unified Crypto & CNN/GRU Research Studio
 
-Unified Tkinter desktop application combining repository/source browsing, source collection, Bitcoin test-vector verification, address derivation and neural research.
+A Tkinter desktop application for cryptographic learning, Bitcoin public-data utilities, Python source inspection, and compact neural-model experiments.
 
-## Smart Model
-- 2-layer character-level GRU language model trained on sanitized research text.
-- 2-layer GRU weak-generator classifier trained only on synthetic secure-random and deliberately weak controls.
-- REINFORCE policy-gradient reward head with positive reward for correct synthetic classification and negative reward for incorrect actions.
-- ZIP corpus importer, redaction/exclusion manifest, progress display, PyTorch checkpoint and JSON report.
+## Curriculum and knowledge base
 
-This is a compact local RNN language model, not a frontier-scale LLM. It does not learn an inverse cryptographic function or recover private keys.
+The Knowledge Base tab and `knowledge_base/CHIMERA_MODEL_KNOWLEDGE.md` cover:
+- Cryptography: entropy, key lifecycle, hashing, password KDFs, symmetric/AEAD encryption, public-key cryptography, signatures, PKI, TLS, encoding and serialization.
+- Bitcoin/blockchain: secp256k1 concepts, Base58Check, Bech32/Bech32m, ScriptPubKey, UTXOs, transactions, consensus, wallets, smart-contract security and privacy.
+- Neural networks: CNNs, causal 1D convolutions, RNNs, LSTM, GRU, attention and Transformers.
+- ML practice: data provenance, leakage, splits, optimization, regularization, classification metrics, reproducibility and deployment.
+- Core engineering: Python, operating systems, networking, databases, cybersecurity, data engineering, statistics, HCI and accessibility.
 
-## Supplied training material
-The bundled sanitized corpus is based on Generated.txt from the supplied ZIP and the research-notes attachment. Key-like hex values and Bitcoin addresses are redacted. Address lists and candidate/prediction files (btc.txt, trained.txt, training_predictions.txt, btc-mini.txt, BTC-address-recieve.txt, burn-addresses-btc.txt, burn-hex.txt, burn-hex-alone.txt) are excluded from generative training. See data/training_corpus_manifest.json.
+These are assistant-authored educational notes, not ChatGPT proprietary training data or model weights.
 
-Use the Import ZIP corpus button in the Smart Model tab to build a fresh sanitized corpus. The importer redacts private-key-like hex, public-key hex, WIF-like strings and Bitcoin addresses.
+## Four trained model components
 
-## Run and train
-    python -m pip install -r requirements.txt
-    python main.py
-    python train_smart_model.py --epochs 10 --samples-per-class 1024 --samples-per-class 160
+1. Character-level GRU text model: next-character prediction over sanitized technical notes.
+2. Causal 1D CNN text model: next-character prediction with left-only padding.
+3. Two-layer GRU sequence classifier: controlled synthetic secure-random vs deliberately weak byte-pattern examples.
+4. 1D CNN sequence classifier: same synthetic sequence task.
 
-The checkpoint and report are written to models/. Tkinter is required. Other tabs retain repository browsing, source collection, CSV verification and deterministic address derivation.
+The classifier metrics are synthetic-only; they do not establish real-world wallet security or production entropy quality. These compact models are educational, not general-purpose chat assistants, and cannot recover private keys from public addresses.
 
-## PyInstaller builds
-Run on the target OS (PyInstaller does not cross-compile): bash build_linux.sh, build_windows.bat, or bash build_macos.sh. GitHub Actions builds Linux, Windows and macOS executables and separately trains/uploads a Smart Model checkpoint artifact.
+## Run and build
 
-## Security and scientific limits
-Never enter wallet seeds or keys controlling funds. No real wallet secrets are used for model training. Synthetic validation accuracy measures only the synthetic weak-generator experiment, not wallet-key recovery. Exact address derivation and verification remain deterministic cryptographic operations.
+```bash
+python -m pip install -r requirements.txt
+python main.py
+python build_all.py --train --epochs 5 --samples-per-class 1024
+```
 
+Run builds on the target operating system. Windows: `build_windows.bat`; Linux: `build_linux.sh`; macOS: `build_macos.sh`. The unified build script generates the Chimera icon and four generic avatars, compiles active modules, runs tests, optionally trains the models, creates a one-file PyInstaller executable, and assembles a release ZIP with the model report, knowledge base and available sanitized source/text archive.
 
-## Bulk Address Audit (safe, read-only)
-Import CSV files with `address`/`public_address`, optional `public_key`/`public_key_hex`, and optional `private_key`/`private_key_hex`; or TXT files with one public address per line. Supplied keys are checked by exact forward derivation, and supplied public keys are checked against addresses and private keys where available. Reports never include private-key values.
+Windows output: `dist/ChimeraPythonGUI.exe` and `dist/ChimeraPythonGUI-Windows-Release.zip`.
 
-The balance monitor queries the public read-only mempool.space address API and reports confirmed plus mempool net balance. It has no wallet signing, private-key guessing, transaction creation, or transfer functionality. Use it only for addresses you are authorized to monitor. Public explorer availability and rate limits apply.
+## Imported sources and security
 
+The complete integrated distributable preserves 38 legacy Python scripts and 12 legacy TXT resources, including 22 Python and 9 TXT files from the latest `python-btc.zip`. Legacy scripts are view/export-only; they are not executed by the active GUI. Address/key/prediction TXT datasets are represented by sanitized summaries and excluded from generative training.
 
-## Imported ZIP utilities and assets
+Active tools focus on deterministic test-vector verification and read-only public address inspection. The app does not implement unknown-key guessing, private-key recovery, seed discovery, signing, transaction broadcasting or fund sweeping. Public explorer lookups can disclose queried addresses to third parties; use only addresses you are authorized to inspect.
 
-The Imported Utilities tab consolidates address-to-scriptPubKey conversion (Base58Check, Bech32 and Bech32m), decoded-transaction public-key extraction, and the historical-period taxonomy from the supplied ZIP. The main-window app icon is sourced from the user's ChimeraIIOS repository under GPL-3.0-or-later.
-
-Source inventory: hex-segwit-converter.py and gen-hex.py contribute address conversion; copilot_gui_3.py / copilot_gui_2.py contribute public transaction-key extraction; historical_periods.py contributes the chronology catalog. The overlapping c001-c007 and other neural experiments are represented by the existing sanitized GRU research tab.
-
-Private-key generation/search, candidate-key prediction, local WIF/key matching, signing and transfer paths are intentionally not exposed. Key-like/address/prediction datasets are not model training targets. The app does not guess or recover unknown private keys, create/sign transactions, or transfer/sweep funds.
-
-
-## Curated model knowledge and latest training
-
-The `knowledge_base/CHIMERA_MODEL_KNOWLEDGE.md` file contains assistant-authored reference notes on Python architecture, machine-learning evaluation, cryptography fundamentals, Bitcoin address encoding, public-chain auditing, secure software engineering, GUI quality and dataset governance. These are readable notes prepared for this application—not ChatGPT's proprietary training data or underlying model weights. The training code automatically appends these notes when the supplied corpus does not already contain them. The GUI includes a Knowledge Base tab.
-
-The 2026-12-15 local training run used 10 epochs and 1,024 synthetic samples per class. Held-out synthetic validation: 88.78% accuracy, 88.02% balanced accuracy, 100% precision, 76.04% recall and 86.39% F1. These scores apply only to the synthetic byte-pattern generators used in this experiment; they do not establish real-world wallet security or general weak-RNG detection capability.
-
-The GitHub Actions model workflow retrains and uploads the checkpoint/report as an Actions artifact. The application is a compact character-level RNN, not a general-purpose LLM, and does not recover private keys.
+See `TRAINING_UPDATE_REPORT.md` for the most recent local model results and `BUILD_STATUS.txt` for artifact status.
