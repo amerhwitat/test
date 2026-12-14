@@ -41,7 +41,7 @@ def _base58_type(address):
     if hashlib.sha256(hashlib.sha256(body).digest()).digest()[:4]!=checksum: raise ValueError("Base58Check checksum mismatch")
     version,payload=body[0],body[1:]
     if len(payload)!=20 or version not in (0,5): raise ValueError("not a Bitcoin mainnet P2PKH/P2SH address")
-    return "P2PKH (legacy, Base58)" if version==0 else "P2SH (legacy or nested SegWit, Base58)"
+    return "P2PKH (legacy, Base58; compression cannot be inferred from address)" if version==0 else "P2SH (legacy or nested SegWit, Base58; script type cannot be inferred from address)"
 def _bech32_polymod(values):
     generators=(0x3b6a57b2,0x26508e6d,0x1ea119fa,0x3d4233dd,0x2a1462b3); chk=1
     for value in values:
