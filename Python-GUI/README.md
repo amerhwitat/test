@@ -75,3 +75,6 @@ pyinstaller --clean --noconfirm --onefile --windowed --name Python-GUI \
 Use a semicolon rather than a colon as PyInstaller's --add-data separator on Windows. PyInstaller builds are OS-specific; CI builds Windows, macOS and Linux separately and uploads one artifact per platform.
 
 The executable is a GUI workbench containing the collected source tree. It is not a claim that every discovered script has been converted into a separately dependency-complete executable. A selected program may require third-party packages, native tools, credentials, hardware, or OS permissions not included in the hub. Review its per-repository requirements before running. Use separate per-application PyInstaller specs for independently distributable apps.
+
+
+See [REPOSITORY_GUI_ARTIFACT_MATRIX.md](REPOSITORY_GUI_ARTIFACT_MATRIX.md) for the 17-repository GUI and build inventory.
