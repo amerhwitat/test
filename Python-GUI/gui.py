@@ -115,8 +115,8 @@ class App(tk.Tk):
    stamp=datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')
    (out/f'bulk-audit-{stamp}.json').write_text(json.dumps(rows,indent=2),encoding='utf-8')
    self.bulk_text.delete('1.0','end')
-   self.bulk_text.insert('end',f'Imported {len(rows)} rows; {len(self.bulk_addresses)} unique public addresses.\\nReports omit private-key material.\\n\\n')
-   for r in rows:self.bulk_text.insert('end',f"Row {r['row']}: {r['status']} | {r.get('address') or '(no address)'}\\n")
+   self.bulk_text.insert('end',f'Imported {len(rows)} rows; {len(self.bulk_addresses)} unique public addresses.\nReports omit private-key material.\n\n')
+   for r in rows:self.bulk_text.insert('end',f"Row {r['row']}: {r['status']} | {r.get('address') or '(no address)'}\n")
    self.status.set(f'Bulk verification complete: {len(rows)} rows')
   except Exception as e:messagebox.showerror('Bulk import/verification failed',str(e))
  def _bulk_balances(self):
@@ -134,8 +134,8 @@ class App(tk.Tk):
    (out/f'public-address-balances-{stamp}.json').write_text(json.dumps(results,indent=2),encoding='utf-8')
    nonzero=[r for r in results if r.get('balance_sats',0)>0]
    def done():
-    self.bulk_text.insert('end',f'\\nBalance lookup complete: {len(results)} addresses; {len(nonzero)} with non-zero balances.\\n')
-    for r in nonzero:self.bulk_text.insert('end',f"NON-ZERO: {r['address']} | {r['balance_sats']} sats | {r['balance_btc']:.8f} BTC\\n")
+    self.bulk_text.insert('end',f'\nBalance lookup complete: {len(results)} addresses; {len(nonzero)} with non-zero balances.\n')
+    for r in nonzero:self.bulk_text.insert('end',f"NON-ZERO: {r['address']} | {r['balance_sats']} sats | {r['balance_btc']:.8f} BTC\n")
     self.status.set(f'Balance lookup complete — {len(nonzero)} non-zero addresses saved')
    self.after(0,done)
   except Exception as e:self.after(0,lambda:messagebox.showerror('Balance lookup failed',str(e)))
