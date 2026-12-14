@@ -16,7 +16,7 @@ BTC_API = "https://mempool.space/api"
 CHAINS = {
     "Ethereum": {"chain_id": 1, "symbol": "ETH", "api": "https://eth.blockscout.com/api/v2", "rpc": "https://ethereum-rpc.publicnode.com"},
     "Optimism": {"chain_id": 10, "symbol": "ETH", "api": "https://optimism.blockscout.com/api/v2", "rpc": "https://optimism-rpc.publicnode.com"},
-    "BNB Smart Chain": {"chain_id": 56, "symbol": "BNB", "api": "https://bscscan.com/api/v2", "rpc": "https://bsc-rpc.publicnode.com"},
+    "BNB Smart Chain": {"chain_id": 56, "symbol": "BNB", "api": "https://bnb.blockscout.com/api/v2", "rpc": "https://bsc-rpc.publicnode.com"},
     "Polygon": {"chain_id": 137, "symbol": "POL", "api": "https://polygon.blockscout.com/api/v2", "rpc": "https://polygon-bor-rpc.publicnode.com"},
     "Arbitrum One": {"chain_id": 42161, "symbol": "ETH", "api": "https://arbitrum.blockscout.com/api/v2", "rpc": "https://arbitrum-one-rpc.publicnode.com"},
     "Base": {"chain_id": 8453, "symbol": "ETH", "api": "https://base.blockscout.com/api/v2", "rpc": "https://base-rpc.publicnode.com"},
@@ -72,6 +72,21 @@ def inspect_bitcoin_address(address: str) -> dict:
             "tx_count": int(chain.get("tx_count", 0)) + int(pending.get("tx_count", 0)), "transactions": history,
             "provider": "mempool.space", "read_only": True}
 
+
+def _token_transfers(api: str, address: str) -> list:
+    try:
+        payload = _get_json(f"{api}/addresses/{address}/token-transfers")
+        items = payload.get("items", []) if isinstance(payload, dict) else []
+        out = []
+        for item in items[:50]:
+            token = item.get("token", {})
+            out.append({"tx_hash": item.get("transaction_hash"), "from": item.get("from", {}).get("hash"),
+                        "to": item.get("to", {}).get("hash"), "value": item.get("total", {}).get("value"),
+                        "symbol": token.get("symbol"), "timestamp": item.get("timestamp")})
+        return out
+    except Exception:
+        return []
+
 def inspect_evm_address(chain_name: str, address: str) -> dict:
     if chain_name not in CHAINS:
         raise ValueError("Unsupported EVM network")
@@ -82,7 +97,8 @@ def inspect_evm_address(chain_name: str, address: str) -> dict:
     tokens = []
     try:
         raw_tokens = _get_json(f"{cfg['api']}/addresses/{address}/tokens?type=ERC-20")
-        for item in raw_tokens[:100]:
+        token_items = raw_tokens.get("items", []) if isinstance(raw_tokens, dict) else raw_tokens
+        for item in token_items[:100]:
             token = item.get("token", {})
             value = item.get("value")
             decimals = int(token.get("decimals") or 0)
@@ -101,7 +117,7 @@ def inspect_evm_address(chain_name: str, address: str) -> dict:
                         "fee": tx.get("fee", {}).get("value") if isinstance(tx.get("fee"), dict) else tx.get("fee")})
     return {"chain": chain_name, "chain_id": cfg["chain_id"], "address": address, "asset": cfg["symbol"],
             "balance_wei": str(wei), "balance": str(Decimal(wei) / Decimal(10**18)),
-            "token_balances": tokens, "tx_count": data.get("transactions_count"), "transactions": history,
+            "token_balances": tokens, "token_transfers": _token_transfers(cfg["api"], address), "tx_count": data.get("transactions_count"), "transactions": history,
             "provider": "Blockscout-compatible public API", "read_only": True}
 
 def inspect_address(network: str, address: str) -> dict:
