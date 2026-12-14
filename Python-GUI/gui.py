@@ -10,6 +10,7 @@ from bulk_audit import audit_dataset, check_balances
 from training import train, prepare_corpus, sanitize_text
 from imported_tools import address_to_scriptpubkey, extract_public_keys_from_tx, HISTORICAL_PERIODS
 from io_workbench import inspect_dataset, train_behavior_model, predict_behavior, UnsafeDatasetError
+from learning_hub import LearningStore, search_public_knowledge, lookup_address, review_prediction_history
 RESOURCE=Path(getattr(sys,'_MEIPASS',Path(__file__).resolve().parent))
 ROOT=Path.home()/'ChimeraPythonGUIData' if getattr(sys,'frozen',False) else Path(__file__).resolve().parent
 ROOT.mkdir(parents=True,exist_ok=True)
@@ -37,9 +38,9 @@ class App(tk.Tk):
   self._select_avatar()
   nb=ttk.Notebook(self);nb.pack(fill='both',expand=True,padx=14,pady=8)
   self.tabs={}
-  for name in ['Overview','Repositories','Crypto Sources','Collect Sources','CSV Audit','Address Derivation','Bulk Address Audit','Imported Utilities','Python Sources','Knowledge Base','I/O Reverse Engineering','Smart Model']:
+  for name in ['Overview','Repositories','Crypto Sources','Collect Sources','CSV Audit','Address Derivation','Bulk Address Audit','Imported Utilities','Python Sources','Knowledge Base','I/O Reverse Engineering','Learning Hub','Smart Model']:
    f=ttk.Frame(nb,padding=14);nb.add(f,text=name);self.tabs[name]=f
-  self._add_toolbar(top,nb);self._overview();self._repos();self._sources();self._collector();self._audit();self._derive();self._bulk();self._imported_tools();self._source_catalog();self._knowledge_base();self._io_workbench();self._rnn()
+  self._add_toolbar(top,nb);self._overview();self._repos();self._sources();self._collector();self._audit();self._derive();self._bulk();self._imported_tools();self._source_catalog();self._knowledge_base();self._io_workbench();self._learning_hub();self._rnn()
   ttk.Label(self,textvariable=self.status,relief='sunken',anchor='w',padding=6).pack(fill='x',side='bottom')
  def _overview(self):
   f=self.tabs['Overview'];ttk.Label(f,text='One desktop application for the Python-GUI project',font=('Segoe UI',16,'bold')).pack(anchor='w')
@@ -346,6 +347,63 @@ class App(tk.Tk):
    self.io_output.delete('1.0','end');self.io_output.insert('end',json.dumps(result,indent=2))
   except Exception as e:
    messagebox.showerror('Prediction failed',str(e))
+ def _learning_hub(self):
+  f=self.tabs['Learning Hub']
+  self.learning_store=LearningStore(ROOT/'knowledge'/'learning_database.json')
+  ttk.Label(f,text='Persistent, auditable learning',font=('Segoe UI',14,'bold')).pack(anchor='w')
+  ttk.Label(f,text='The application learns from corrections you explicitly submit, source-attributed public research, and verified prediction outcomes. Data is stored locally in knowledge/learning_database.json. Internet content is untrusted reference material and is never executed.',wraplength=950).pack(anchor='w',pady=(4,8))
+  feedback=ttk.LabelFrame(f,text='Teach the application',padding=8);feedback.pack(fill='x',pady=5)
+  ttk.Label(feedback,text='Question / topic').pack(anchor='w')
+  self.learn_question=tk.Entry(feedback);self.learn_question.pack(fill='x',pady=3)
+  ttk.Label(feedback,text='Correct answer / verified note').pack(anchor='w')
+  self.learn_answer=tk.Text(feedback,height=3,wrap='word');self.learn_answer.pack(fill='x',pady=3)
+  ttk.Button(feedback,text='Save correction to local knowledge',command=self._learn_feedback).pack(anchor='w',pady=3)
+  web=ttk.LabelFrame(f,text='Learn from public internet sources',padding=8);web.pack(fill='x',pady=5)
+  self.learn_search=tk.Entry(web);self.learn_search.pack(fill='x',pady=3)
+  ttk.Button(web,text='Search Wikipedia and save source-linked summaries',command=self._learn_web).pack(anchor='w')
+  address=ttk.LabelFrame(f,text='Internet address / place lookup',padding=8);address.pack(fill='x',pady=5)
+  self.learn_address=tk.Entry(address);self.learn_address.pack(fill='x',pady=3)
+  ttk.Button(address,text='Find address / coordinates',command=self._learn_address_lookup).pack(anchor='w')
+  self.learn_results=tk.Text(f,height=12,wrap='word');self.learn_results.pack(fill='both',expand=True,pady=5)
+  self._refresh_learning_stats()
+ def _refresh_learning_stats(self):
+  data=self.learning_store.snapshot()
+  summary={'user_corrections':len(data['user_feedback']),'web_sources':len(data['web_knowledge']),'verified_prediction_reviews':len(data['prediction_reviews']),'address_lookups':len(data['address_queries']),'database':str(self.learning_store.path)}
+  self.learn_results.insert('end','\\nLocal learning database\\n'+json.dumps(summary,indent=2)+'\\n')
+ def _learn_feedback(self):
+  try:
+   item=self.learning_store.add_feedback(self.learn_question.get(),self.learn_answer.get('1.0','end').strip())
+   self.learn_results.insert('end','\\nSaved user correction\\n'+json.dumps(item,indent=2)+'\\n')
+   self.learn_question.delete(0,'end');self.learn_answer.delete('1.0','end');self.status.set('User correction saved to local learning database')
+  except Exception as exc:messagebox.showerror('Learning entry rejected',str(exc))
+ def _learn_web(self):
+  query=self.learn_search.get().strip()
+  if not query:return
+  self.status.set('Searching public reference sources...')
+  threading.Thread(target=self._learn_web_worker,args=(query,),daemon=True).start()
+ def _learn_web_worker(self,query):
+  try:
+   results=search_public_knowledge(query)
+   saved=[self.learning_store.add_web_knowledge(x['title'],x['summary'],x['url']) for x in results]
+   def done():
+    self.learn_results.insert('end','\\nInternet research saved (unreviewed; verify before relying on it)\\n'+json.dumps(saved,indent=2,ensure_ascii=False)+'\\n')
+    self.status.set(f'Saved {len(saved)} source-linked public summaries')
+   self.after(0,done)
+  except Exception as exc:self.after(0,lambda:messagebox.showerror('Internet search failed',str(exc)))
+ def _learn_address_lookup(self):
+  query=self.learn_address.get().strip()
+  if not query:return
+  self.status.set('Querying OpenStreetMap Nominatim...')
+  threading.Thread(target=self._learn_address_worker,args=(query,),daemon=True).start()
+ def _learn_address_worker(self,query):
+  try:
+   results=lookup_address(query)
+   self.learning_store.add_address_query(query,results)
+   def done():
+    self.learn_results.insert('end','\\nAddress lookup results (OpenStreetMap)\\n'+json.dumps(results,indent=2,ensure_ascii=False)+'\\n')
+    self.status.set(f'Address lookup complete: {len(results)} result(s) saved locally')
+   self.after(0,done)
+  except Exception as exc:self.after(0,lambda:messagebox.showerror('Address lookup failed',str(exc)))
  def _rnn(self):
   f=self.tabs['Smart Model']
   self.corpus_path=RESOURCE/'data'/'training_corpus.txt'
