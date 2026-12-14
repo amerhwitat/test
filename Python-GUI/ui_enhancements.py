@@ -1,0 +1,103 @@
+"""Professional appearance and smart dataset import enhancements for Chimera GUI."""
+import json, tkinter as tk
+from pathlib import Path
+from tkinter import ttk, filedialog, messagebox
+
+PALETTES = {
+ "Dark": {"bg":"#111827","panel":"#1f2937","surface":"#273449","fg":"#e5e7eb","muted":"#9ca3af","accent":"#60a5fa","accent_fg":"#0b1220","field":"#111827","select":"#1d4ed8"},
+ "Light": {"bg":"#f3f6fb","panel":"#ffffff","surface":"#e8eef7","fg":"#172033","muted":"#64748b","accent":"#2563eb","accent_fg":"#ffffff","field":"#ffffff","select":"#bfdbfe"},
+ "Midnight": {"bg":"#0b1020","panel":"#141b34","surface":"#202a4a","fg":"#e6eaff","muted":"#9ba8d1","accent":"#8b9cff","accent_fg":"#10152a","field":"#0b1020","select":"#3949ab"},
+ "Emerald": {"bg":"#10221e","panel":"#18352d","surface":"#21483c","fg":"#e0f2e9","muted":"#a7c4b5","accent":"#34d399","accent_fg":"#08251b","field":"#10221e","select":"#166534"},
+ "Rose": {"bg":"#24151d","panel":"#38212d","surface":"#4a2a39","fg":"#fce7f3","muted":"#d6a9bd","accent":"#fb7185","accent_fg":"#2a1018","field":"#24151d","select":"#9f1239"},
+ "Solarized": {"bg":"#002b36","panel":"#073642","surface":"#0b4654","fg":"#eee8d5","muted":"#93a1a1","accent":"#2aa198","accent_fg":"#002b36","field":"#002b36","select":"#586e75"},
+}
+def install(App, gui_module):
+    original_ui=App._ui
+    original_bulk=App._bulk_audit
+    def apply_theme(self, name):
+        palette=PALETTES.get(name,PALETTES["Dark"])
+        self._palette=palette
+        style=ttk.Style(self)
+        try: style.theme_use("clam")
+        except tk.TclError: pass
+        style.configure(".",font=("Segoe UI",10),background=palette["bg"],foreground=palette["fg"])
+        style.configure("TFrame",background=palette["bg"])
+        style.configure("TLabel",background=palette["bg"],foreground=palette["fg"])
+        style.configure("TLabelframe",background=palette["bg"],foreground=palette["fg"],bordercolor=palette["surface"])
+        style.configure("TLabelframe.Label",background=palette["bg"],foreground=palette["accent"],font=("Segoe UI",10,"bold"))
+        style.configure("TButton",background=palette["surface"],foreground=palette["fg"],padding=(12,7),borderwidth=0)
+        style.map("TButton",background=[("active",palette["accent"]),("pressed",palette["accent"])],foreground=[("active",palette["accent_fg"]),("pressed",palette["accent_fg"])])
+        style.configure("TEntry",fieldbackground=palette["field"],foreground=palette["fg"],insertcolor=palette["fg"],padding=7)
+        style.configure("TCombobox",fieldbackground=palette["field"],background=palette["surface"],foreground=palette["fg"],arrowcolor=palette["fg"],padding=6)
+        style.map("TCombobox",fieldbackground=[("readonly",palette["field"])],foreground=[("readonly",palette["fg"])])
+        style.configure("TNotebook",background=palette["bg"],borderwidth=0,tabmargins=(3,4,3,0))
+        style.configure("TNotebook.Tab",background=palette["surface"],foreground=palette["muted"],padding=(13,8),font=("Segoe UI",9,"bold"))
+        style.map("TNotebook.Tab",background=[("selected",palette["accent"])],foreground=[("selected",palette["accent_fg"])])
+        style.configure("Treeview",background=palette["field"],fieldbackground=palette["field"],foreground=palette["fg"],rowheight=28,borderwidth=0)
+        style.configure("Treeview.Heading",background=palette["surface"],foreground=palette["fg"],font=("Segoe UI",9,"bold"),padding=7)
+        style.map("Treeview",background=[("selected",palette["select"])],foreground=[("selected",palette["fg"])])
+        style.configure("TProgressbar",background=palette["accent"],troughcolor=palette["surface"])
+        self.configure(background=palette["bg"])
+        def paint(widget):
+            try:
+                if isinstance(widget,tk.Text):
+                    widget.configure(background=palette["field"],foreground=palette["fg"],insertbackground=palette["fg"],selectbackground=palette["select"],selectforeground=palette["fg"],relief="flat",borderwidth=1,highlightthickness=1,highlightbackground=palette["surface"])
+                elif isinstance(widget,tk.Entry):
+                    widget.configure(background=palette["field"],foreground=palette["fg"],insertbackground=palette["fg"],selectbackground=palette["select"],relief="flat")
+                elif isinstance(widget,tk.Frame):
+                    widget.configure(background=palette["bg"])
+            except tk.TclError: pass
+            for child in widget.winfo_children(): paint(child)
+        paint(self)
+        self._active_theme=name
+    def choose_theme(self, *_):
+        selected=self.theme_var.get()
+        apply_theme(self,selected)
+        try:
+            path=gui_module.ROOT/"settings.json"
+            path.write_text(json.dumps({"theme":selected},indent=2),encoding="utf-8")
+        except Exception: pass
+        self.status.set(f"Appearance changed to {selected}")
+    def enhanced_ui(self):
+        original_ui(self)
+        settings={}
+        try: settings=json.loads((gui_module.ROOT/"settings.json").read_text(encoding="utf-8"))
+        except Exception: pass
+        bar=ttk.Frame(self,padding=(14,4,14,7))
+        children=self.winfo_children()
+        before=children[0] if children else None
+        bar.pack(fill="x",side="top",before=before)
+        ttk.Label(bar,text="APPEARANCE").pack(side="left",padx=(0,8))
+        self.theme_var=tk.StringVar(value=settings.get("theme","Dark") if settings.get("theme") in PALETTES else "Dark")
+        selector=ttk.Combobox(bar,textvariable=self.theme_var,values=list(PALETTES),state="readonly",width=14)
+        selector.pack(side="left")
+        selector.bind("<<ComboboxSelected>>",lambda event:choose_theme(self))
+        ttk.Label(bar,text="Choose a workspace palette").pack(side="left",padx=10)
+        apply_theme(self,self.theme_var.get())
+    def enhanced_bulk_audit(self):
+        original_bulk(self)
+        try:
+            from wallet_dataset import inspect_wallet_dataset
+            report=inspect_wallet_dataset(self.bulk_path.get())
+            self.bulk_addresses=report["addresses"]
+            self.bulk_dataset_report=report
+            self.bulk_text.delete("1.0","end")
+            self.bulk_text.insert("end",f"SMART IMPORT · {report['file']}\n")
+            self.bulk_text.insert("end",f"Detected headers: {', '.join(report['detected_fields']) or 'none (TXT line mode)'}\n")
+            self.bulk_text.insert("end",f"Rows: {len(report['rows'])} | Public addresses: {len(report['addresses'])} | Public keys: {len(report['public_keys'])} | Transaction IDs: {len(report['transactions'])}\n")
+            if report["private_key_column_detected"]:
+                self.bulk_text.insert("end","Private-key column detected. Values were deliberately not read, displayed, stored, exported, derived from, or sent to explorers.\n")
+            self.bulk_text.insert("end","\nPUBLIC ADDRESSES\n")
+            for item in report["rows"]:
+                if item["address"]: self.bulk_text.insert("end",f"Row {item['row']}: {item['address']}  |  {item['address_type']}\n")
+            self.bulk_text.insert("end","\nPUBLIC KEYS\n")
+            for item in report["rows"]:
+                if item["public_key"]: self.bulk_text.insert("end",f"Row {item['row']}: {item['public_key'][:20]}…  |  {item['public_key_type']}\n")
+            self.bulk_text.insert("end","\nTRANSACTIONS\n")
+            for tx in report["transactions"]: self.bulk_text.insert("end",tx+"\n")
+            self.bulk_text.insert("end","\nBalance lookups use only validated public addresses.\n")
+            self.status.set(f"Smart import complete — {len(report['rows'])} rows")
+        except Exception as exc:
+            messagebox.showerror("Smart import failed",str(exc))
+    App._ui=enhanced_ui
+    App._bulk_audit=enhanced_bulk_audit
