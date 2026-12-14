@@ -1,17 +1,33 @@
-import sys,csv
+import csv
+import sys
 from pathlib import Path
-sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from bulk_audit import audit_dataset
-from core import derive_addresses
-KEY="0000000000000000000000000000000000000000000000000000000000000001"
-def test_bulk_csv_verifies_known_key_and_redacts_secret(tmp_path):
- addr=derive_addresses(KEY)["compressed_p2pkh"];p=tmp_path/"pairs.csv"
- with p.open("w",newline="") as f:
-  w=csv.DictWriter(f,fieldnames=["private_key","public_address"]);w.writeheader();w.writerow({"private_key":KEY,"public_address":addr})
- r=audit_dataset(p)[0]
- assert r["status"]=="MATCH" and r["private_key_match"] is True
- assert KEY not in str(r)
-def test_txt_imports_addresses_only(tmp_path):
- p=tmp_path/"addresses.txt";p.write_text("bc1qexample\n# comment\n")
- r=audit_dataset(p)
- assert len(r)==1 and r[0]["status"]=="ADDRESS_ONLY"
+
+ADDRESS = "1BoatSLRHtKNngkdXEeobR76b53LETtpyT"
+SECRET = "01" * 32
+
+
+def test_bulk_csv_detects_private_column_but_discards_values(tmp_path):
+    path = tmp_path / "pairs.csv"
+    with path.open("w", newline="", encoding="utf-8") as handle:
+        writer = csv.DictWriter(handle, fieldnames=["private_key", "public_address"])
+        writer.writeheader()
+        writer.writerow({"private_key": SECRET, "public_address": ADDRESS})
+    report = audit_dataset(path)
+    assert len(report) == 1
+    assert report[0]["address"] == ADDRESS
+    assert report[0]["private_key_present_in_source"] is True
+    assert report[0]["private_key_values_processed"] is False
+    assert SECRET not in str(report)
+
+
+def test_txt_imports_valid_public_addresses_only(tmp_path):
+    path = tmp_path / "addresses.txt"
+    path.write_text(ADDRESS + "\n# comment\n", encoding="utf-8")
+    report = audit_dataset(path)
+    assert len(report) == 1
+    assert report[0]["address"] == ADDRESS
+    assert report[0]["status"] == "PUBLIC_ADDRESS"
+    assert report[0]["private_key_values_processed"] is False
