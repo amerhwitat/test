@@ -5,6 +5,9 @@ on:
       - "Python-GUI/**"
       - ".github/workflows/build-python-gui.yml"
   workflow_dispatch:
+concurrency:
+  group: chimera-python-gui-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
