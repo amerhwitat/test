@@ -20,13 +20,13 @@ class App(tk.Tk):
   top=ttk.Frame(self,padding=14);top.pack(fill='x');ttk.Label(top,text='CHIMERA PYTHON-GUI',font=('Segoe UI',18,'bold')).pack(anchor='w');ttk.Label(top,text='Unified repository tools · cryptographic test-vector audit · synthetic GRU research').pack(anchor='w')
   nb=ttk.Notebook(self);nb.pack(fill='both',expand=True,padx=14,pady=8)
   self.tabs={}
-  for name in ['Overview','Repositories','Crypto Sources','Collect Sources','CSV Audit','Address Derivation','Bulk Address Audit','Imported Utilities','Smart Model']:
+  for name in ['Overview','Repositories','Crypto Sources','Collect Sources','CSV Audit','Address Derivation','Bulk Address Audit','Imported Utilities','Knowledge Base','Smart Model']:
    f=ttk.Frame(nb,padding=14);nb.add(f,text=name);self.tabs[name]=f
-  self._add_toolbar(top,nb);self._overview();self._repos();self._sources();self._collector();self._audit();self._derive();self._bulk();self._imported_tools();self._rnn()
+  self._add_toolbar(top,nb);self._overview();self._repos();self._sources();self._collector();self._audit();self._derive();self._bulk();self._imported_tools();self._knowledge_base();self._rnn()
   ttk.Label(self,textvariable=self.status,relief='sunken',anchor='w',padding=6).pack(fill='x',side='bottom')
  def _overview(self):
   f=self.tabs['Overview'];ttk.Label(f,text='One desktop application for the Python-GUI project',font=('Segoe UI',16,'bold')).pack(anchor='w')
-  for h,d in [('Repository catalog','Browse the indexed amerhwitat repositories and open GitHub pages.'),('Source collection','Clone/update repositories locally and copy Python/dependency files.'),('Crypto research','Verify supplied test-vector CSV files and derive Bitcoin addresses.'),('RNN research','Train a ten-layer GRU on synthetic secure/weak byte-pattern examples.')]:
+  for h,d in [('Repository catalog','Browse the indexed amerhwitat repositories and open GitHub pages.'),('Source collection','Clone/update repositories locally and copy Python/dependency files.'),('Crypto research','Verify supplied test-vector CSV files and derive Bitcoin addresses.'),('RNN research','Train a compact two-layer GRU and synthetic-only weak-generator detector.'),('Knowledge base','Browse curated Python, ML, cryptography, blockchain-auditing and secure-software notes used in model training.')]:
    box=ttk.LabelFrame(f,text=h,padding=12);box.pack(fill='x',pady=7);ttk.Label(box,text=d,wraplength=900).pack(anchor='w')
   ttk.Label(f,text='Security: use disposable test vectors only. Never import keys controlling funds. No wallet discovery, unknown-key guessing, or key recovery is implemented.',wraplength=900).pack(anchor='w',pady=12)
  def _tree(self,parent,cols,headings,widths):
@@ -148,7 +148,7 @@ class App(tk.Tk):
   except Exception:pass
  def _add_toolbar(self,parent,notebook):
   bar=ttk.Frame(parent);bar.pack(fill='x',pady=(8,0))
-  items=[('Collect Sources','Collect','terminal.png'),('CSV Audit','Audit','security.png'),('Imported Utilities','Address tools','code.png'),('Smart Model','Smart Model','science.png')]
+  items=[('Collect Sources','Collect','terminal.png'),('CSV Audit','Audit','security.png'),('Imported Utilities','Address tools','code.png'),('Smart Model','Smart Model','science.png'),('Knowledge Base','Knowledge','')]
   for tab,label,asset in items:
    try:
     img=tk.PhotoImage(file=str(RESOURCE/'assets'/'icons'/asset)).subsample(2,2);self.icon_cache[tab]=img
@@ -196,19 +196,29 @@ class App(tk.Tk):
   path=filedialog.asksaveasfilename(defaultextension='.txt',filetypes=[('Text','*.txt'),('JSON','*.json')])
   if path:Path(path).write_text(data+'\n',encoding='utf-8');self.status.set('Imported utility output exported')
 
+ def _knowledge_base(self):
+  f=self.tabs['Knowledge Base']
+  ttk.Label(f,text='Curated technical knowledge',font=('Segoe UI',14,'bold')).pack(anchor='w')
+  ttk.Label(f,text='Assistant-authored reference notes included in the Smart Model training corpus. These are readable application notes, not ChatGPT model weights or a proprietary training-data export.',wraplength=950).pack(anchor='w',pady=(4,8))
+  path=RESOURCE/'knowledge_base'/'CHIMERA_MODEL_KNOWLEDGE.md'
+  if not path.is_file(): path=ROOT/'knowledge_base'/'CHIMERA_MODEL_KNOWLEDGE.md'
+  view=tk.Text(f,wrap='word');view.pack(fill='both',expand=True)
+  if path.is_file(): view.insert('end',path.read_text(encoding='utf-8'))
+  else: view.insert('end','Knowledge base file is missing from this installation.')
+  view.configure(state='disabled')
  def _rnn(self):
   f=self.tabs['Smart Model']
   self.corpus_path=RESOURCE/'data'/'training_corpus.txt'
   if not self.corpus_path.is_file(): self.corpus_path=ROOT/'data'/'training_corpus.txt'
-  ttk.Label(f,text='10-layer character-GRU language model + 10-layer synthetic weak-RNG detector + REINFORCE reward policy.',wraplength=900).pack(anchor='w')
+  ttk.Label(f,text='2-layer character-GRU language model + 2-layer synthetic weak-RNG detector + REINFORCE reward policy.',wraplength=900).pack(anchor='w')
   ttk.Label(f,text='Only sanitized research text and synthetic controls are trained. Key-like strings, address lists and candidate-key predictions are excluded.',wraplength=900).pack(anchor='w',pady=6)
   row=ttk.Frame(f);row.pack(fill='x',pady=6)
   self.corpus_label=ttk.Label(row,text=f'Corpus: {self.corpus_path.name}');self.corpus_label.pack(side='left',fill='x',expand=True)
   ttk.Button(row,text='Import ZIP corpus...',command=self._import_corpus).pack(side='right')
   controls=ttk.Frame(f);controls.pack(anchor='w',pady=6)
-  self.epochs=tk.IntVar(value=2)
+  self.epochs=tk.IntVar(value=10)
   ttk.Label(controls,text='Epochs').pack(side='left')
-  ttk.Spinbox(controls,from_=1,to=10,textvariable=self.epochs,width=5).pack(side='left',padx=6)
+  ttk.Spinbox(controls,from_=1,to=20,textvariable=self.epochs,width=5).pack(side='left',padx=6)
   ttk.Button(controls,text='Train Smart Model',command=self._start_train).pack(side='left')
   self.bar=ttk.Progressbar(f,maximum=100);self.bar.pack(fill='x',pady=6)
   self.rnn_text=tk.Text(f,height=21,wrap='word');self.rnn_text.pack(fill='both',expand=True)
