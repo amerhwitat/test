@@ -57,7 +57,7 @@ class App(tk.Tk):
   f=self.tabs['Repositories'];ttk.Label(f,text='Indexed GitHub repositories (snapshot 2026-12-05)').pack(anchor='w')
   self.repo_data=json.loads((RESOURCE/'sources.json').read_text())['repositories'];self.repo_tree=self._tree(f,('py','meta','visibility'),('Repository','Python files','Dependency files','Visibility'),(260,110,140,100))
   for r in self.repo_data:self.repo_tree.insert('','end',iid=r['name'],text=r['name'],values=(r.get('python_files',0),r.get('dependency_files',0),r.get('visibility','public')))
-  ttk.Button(f,text='Open selected repository',command=self._open_repo).pack(anchor='w')
+  self._asset_button(f,'Open selected repository',self._open_repo,'network.png',anchor='w')
  def _open_repo(self):
   s=self.repo_tree.selection()
   if s:webbrowser.open('https://github.com/amerhwitat/'+s[0])
@@ -167,14 +167,21 @@ class App(tk.Tk):
    image=tk.PhotoImage(file=str(RESOURCE/'assets'/'icons'/'chimera.png'))
    self.iconphoto(True,image);self.icon_cache['app']=image
   except Exception:pass
+ def _asset_button(self,parent,text,command,asset,**pack_options):
+  try:
+   image=tk.PhotoImage(file=str(RESOURCE/'assets'/'icons'/asset)).subsample(2,2)
+   self.icon_cache['button_'+asset]=image
+   button=ttk.Button(parent,text=text,image=image,compound='left',command=command)
+  except Exception:
+   button=ttk.Button(parent,text=text,command=command)
+  button.pack(**pack_options)
+  return button
+
  def _add_toolbar(self,parent,notebook):
   bar=ttk.Frame(parent);bar.pack(fill='x',pady=(8,0))
-  items=[('Collect Sources','Collect','terminal.png'),('CSV Audit','Audit','security.png'),('Imported Utilities','Address tools','code.png'),('Smart Model','Smart Model','science.png'),('Python Sources','Source Catalog',''),('Knowledge Base','Knowledge','')]
+  items=[('Collect Sources','Collect','terminal.png'),('CSV Audit','Audit','security.png'),('Imported Utilities','Address tools','code.png'),('Smart Model','Smart Model','brain.png'),('Python Sources','Source Catalog','code.png'),('Knowledge Base','Knowledge','database.png'),('Wallet Explorer','Wallet Explorer','wallet.png')]
   for tab,label,asset in items:
-   try:
-    img=tk.PhotoImage(file=str(RESOURCE/'assets'/'icons'/asset)).subsample(2,2);self.icon_cache[tab]=img
-    ttk.Button(bar,text=label,image=img,compound='left',command=lambda name=tab:notebook.select(self.tabs[name])).pack(side='left',padx=(0,7))
-   except Exception:ttk.Button(bar,text=label,command=lambda name=tab:notebook.select(self.tabs[name])).pack(side='left',padx=(0,7))
+   self._asset_button(bar,label,lambda name=tab:notebook.select(self.tabs[name]),asset,side='left',padx=(0,7))
  def _imported_tools(self):
   f=self.tabs['Imported Utilities']
   ttk.Label(f,text='Utilities consolidated from the supplied Python/BTC ZIP',font=('Segoe UI',14,'bold')).pack(anchor='w')
@@ -360,12 +367,12 @@ class App(tk.Tk):
   self.learn_question=tk.Entry(feedback);self.learn_question.pack(fill='x',pady=3)
   ttk.Label(feedback,text='Correct answer / verified note').pack(anchor='w')
   self.learn_answer=tk.Text(feedback,height=3,wrap='word');self.learn_answer.pack(fill='x',pady=3)
-  ttk.Button(feedback,text='Save correction to local knowledge',command=self._learn_feedback).pack(anchor='w',pady=3)
+  self._asset_button(feedback,'Save correction to local knowledge',self._learn_feedback,'save.png',anchor='w',pady=3)
   web=ttk.LabelFrame(f,text='Learn from public internet sources',padding=8);web.pack(fill='x',pady=5)
   self.learn_search=tk.Entry(web);self.learn_search.pack(fill='x',pady=3)
   buttons=ttk.Frame(web);buttons.pack(anchor='w')
   ttk.Button(buttons,text='Search local knowledge',command=self._learn_local_search).pack(side='left',padx=(0,5))
-  ttk.Button(buttons,text='Search Wikipedia and save source-linked summaries',command=self._learn_web).pack(side='left')
+  self._asset_button(buttons,'Search Wikipedia and save source-linked summaries',self._learn_web,'database.png',side='left')
   ttk.Button(web,text='Approve one saved source for model training...',command=self._approve_web_source).pack(anchor='w',pady=3)
   address=ttk.LabelFrame(f,text='Internet address / place lookup',padding=8);address.pack(fill='x',pady=5)
   self.learn_address=tk.Entry(address);self.learn_address.pack(fill='x',pady=3)
@@ -455,12 +462,12 @@ class App(tk.Tk):
   ttk.Label(f,text='Text models train on curated technical notes; sequence classifiers train on synthetic controls only. Sensitive key/address/prediction datasets are excluded.',wraplength=900).pack(anchor='w',pady=6)
   row=ttk.Frame(f);row.pack(fill='x',pady=6)
   self.corpus_label=ttk.Label(row,text=f'Corpus: {self.corpus_path.name}');self.corpus_label.pack(side='left',fill='x',expand=True)
-  ttk.Button(row,text='Import ZIP corpus...',command=self._import_corpus).pack(side='right')
+  self._asset_button(row,'Import ZIP corpus...',self._import_corpus,'folder.png',side='right')
   controls=ttk.Frame(f);controls.pack(anchor='w',pady=6)
   self.epochs=tk.IntVar(value=5)
   ttk.Label(controls,text='Epochs').pack(side='left')
   ttk.Spinbox(controls,from_=1,to=20,textvariable=self.epochs,width=5).pack(side='left',padx=6)
-  ttk.Button(controls,text='Train Smart Model',command=self._start_train).pack(side='left')
+  self._asset_button(controls,'Train integrated CNN + GRU ensemble',self._start_train,'brain.png',side='left')
   self.bar=ttk.Progressbar(f,maximum=100);self.bar.pack(fill='x',pady=6)
   self.rnn_text=tk.Text(f,height=21,wrap='word');self.rnn_text.pack(fill='both',expand=True)
   self.rnn_text.insert('end','Import the supplied ZIP or use the bundled sanitized corpus, then train.\n')
@@ -512,7 +519,7 @@ class App(tk.Tk):
   ttk.Label(row,text='Network').pack(side='left')
   ttk.Combobox(row,textvariable=self.wallet_network,values=['Bitcoin',*CHAINS.keys()],state='readonly',width=22).pack(side='left',padx=6)
   ttk.Entry(row,textvariable=self.wallet_address).pack(side='left',fill='x',expand=True,padx=5)
-  ttk.Button(row,text='Explore address',command=self._wallet_inspect).pack(side='left')
+  self._asset_button(row,'Explore address',self._wallet_inspect,'search.png',side='left')
   self.wallet_results=tk.Text(f,height=15,wrap='word');self.wallet_results.pack(fill='both',expand=True,pady=6)
   ttk.Separator(f).pack(fill='x',pady=6)
   ttk.Label(f,text='Prepare a payment request for your own wallet (no key handling or broadcasting)',font=('Segoe UI',11,'bold')).pack(anchor='w')
@@ -522,12 +529,12 @@ class App(tk.Tk):
   ttk.Entry(send,textvariable=self.wallet_recipient,width=43).pack(side='left',padx=5)
   ttk.Label(send,text='Amount').pack(side='left')
   ttk.Entry(send,textvariable=self.wallet_amount,width=14).pack(side='left',padx=5)
-  ttk.Button(send,text='Build wallet request',command=self._wallet_build_request).pack(side='left')
+  self._asset_button(send,'Build wallet request',self._wallet_build_request,'wallet.png',side='left')
   self.wallet_uri=tk.StringVar()
   ttk.Entry(f,textvariable=self.wallet_uri,state='readonly').pack(fill='x',pady=4)
   actions=ttk.Frame(f);actions.pack(fill='x')
-  ttk.Button(actions,text='Copy payment URI',command=self._wallet_copy_uri).pack(side='left',padx=(0,6))
-  ttk.Button(actions,text='Open in external wallet',command=self._wallet_open_uri).pack(side='left')
+  self._asset_button(actions,'Copy payment URI',self._wallet_copy_uri,'save.png',side='left',padx=(0,6))
+  self._asset_button(actions,'Open in external wallet',self._wallet_open_uri,'send.png',side='left')
   ttk.Label(f,text='Security: this app never asks for seed phrases/private keys, signs transactions, or broadcasts funds. Review and sign payment requests inside your trusted wallet/hardware wallet.',wraplength=940).pack(anchor='w',pady=6)
  def _wallet_inspect(self):
   network=self.wallet_network.get();address=self.wallet_address.get().strip()

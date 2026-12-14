@@ -118,11 +118,25 @@ def train(progress=None,epochs=5,samples=1024,corpus_path=None):
   m=_metrics(pred,vy);m["losses"]=losses;m["synthetic_samples_per_class"]=int(samples);return m
  gru_metrics=train_detector(gru_det);cnn_metrics=train_detector(cnn_det)
  class Bundle(nn.Module):
+  """Joint CNN/GRU ensemble with probability/logit fusion for both tasks."""
   def __init__(self):
    super().__init__();self.language_gru=gru_lm;self.language_cnn=cnn_lm;self.risk_gru=gru_det;self.risk_cnn=cnn_det
    self.language_model=gru_lm;self.risk_detector=gru_det
+  def forward(self,text_tokens=None,bit_sequences=None):
+   outputs={}
+   if text_tokens is not None:
+    gru_logits=self.language_gru(text_tokens);cnn_logits=self.language_cnn(text_tokens)
+    outputs["language_gru_logits"]=gru_logits;outputs["language_cnn_logits"]=cnn_logits
+    outputs["language_logits"]=(gru_logits+cnn_logits)*0.5
+   if bit_sequences is not None:
+    gru_probs=torch.softmax(self.risk_gru(bit_sequences),dim=-1)
+    cnn_probs=torch.softmax(self.risk_cnn(bit_sequences),dim=-1)
+    fused=(gru_probs+cnn_probs)*0.5
+    outputs["risk_gru_probabilities"]=gru_probs;outputs["risk_cnn_probabilities"]=cnn_probs
+    outputs["risk_probabilities"]=fused
+   return outputs
  model=Bundle()
- report={"model":"Chimera CNN + GRU Technical Research Models","architecture_version":2,
+ report={"model":"Chimera CNN + GRU Technical Research Models","architecture_version":3,\n "ensemble":{"strategy":"late probability/logit averaging","language":"mean of causal CNN and GRU logits","sequence_risk":"mean of CNN and GRU class probabilities","joint_checkpoint":true},
  "components":["2-layer character GRU language model","causal 1D CNN language model","2-layer GRU synthetic sequence classifier","1D CNN synthetic sequence classifier"],
  "language_models":{"training_characters":len(text),"vocabulary_size":len(vocab),"sequence_length":seq,"epochs":total_epochs,"gru_losses":gru_lm_losses,"cnn_losses":cnn_lm_losses},
  "synthetic_sequence_classifiers":{"input_bits":256,"layout":"32 time steps x 8 bits per byte","gru":gru_metrics,"cnn":cnn_metrics},
