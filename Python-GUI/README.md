@@ -41,3 +41,14 @@ The complete integrated distributable preserves 38 legacy Python scripts and 12 
 Active tools focus on deterministic test-vector verification and read-only public address inspection. The app does not implement unknown-key guessing, private-key recovery, seed discovery, signing, transaction broadcasting or fund sweeping. Public explorer lookups can disclose queried addresses to third parties; use only addresses you are authorized to inspect.
 
 See `TRAINING_UPDATE_REPORT.md` for the most recent local model results and `BUILD_STATUS.txt` for artifact status.
+
+
+## Safe I/O reverse-engineering workbench
+
+The **I/O Reverse Engineering** tab fits an interpretable decision-tree surrogate to observed input/output examples in a local CSV/TSV file. Select the output column, train, then provide a JSON object containing the input column names to estimate an output. It reports held-out accuracy for classification or MAE/R² for numeric regression. This is behavioral approximation from examples, not source-code decompilation and not a guarantee that the original system has been recovered.
+
+### Dataset safety boundary
+
+The attached `python-btc.zip` contains `training_predictions.txt` records in the form `target_hex ; input_hex ; predicted_target_hex ; status`. Inspection shows that the first field contains private-key-like scalars and the second contains elliptic-curve public keys. That dataset is explicitly excluded from training and prediction. The workbench rejects that filename, sensitive key/public-key/target headers, public-key encodings and 256-bit hex values. It also rejects common wallet/key dataset names. Do not rename sensitive data to bypass these safeguards.
+
+Use non-secret examples such as sensor input → device state, formula input → expected numeric result, benign API request fields → response category, or software configuration → expected status. The workbench does not recover source code, cryptographic secrets, credentials or wallet access.
