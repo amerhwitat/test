@@ -1,84 +1,77 @@
-name: Build Python-GUI PyInstaller executables and train Smart Model
+name: Build Chimera Python-GUI CNN-GRU applications
 on:
   push:
     paths:
-      - 'Python-GUI/**'
-      - '.github/workflows/build-python-gui.yml'
+      - "Python-GUI/**"
+      - ".github/workflows/build-python-gui.yml"
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
-  build:
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - os: ubuntu-latest
-            artifact: ChimeraCryptoStudio-linux
-          - os: windows-latest
-            artifact: ChimeraCryptoStudio-windows
-          - os: macos-latest
-            artifact: ChimeraCryptoStudio-macos
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 90
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.14'
-      - name: Install dependencies
-        working-directory: Python-GUI
-        run: python -m pip install --upgrade pip && python -m pip install -r requirements.txt pytest pillow
-      - name: Compile and test
-        working-directory: Python-GUI
-        run: |
-          python -m py_compile main.py gui.py core.py bulk_audit.py imported_tools.py training.py smart_model.py train_smart_model.py
-          python -m pytest -q
-      - name: Prepare Windows icon
-        if: runner.os == 'Windows'
-        working-directory: Python-GUI
-        run: python -c "from PIL import Image; Image.open('assets/icons/app.png').save('assets/icons/app.ico', format='ICO', sizes=[(16,16),(32,32),(48,48),(64,64),(128,128),(256,256)])"
-      - name: Build Windows executable
-        if: runner.os == 'Windows'
-        working-directory: Python-GUI
-        shell: bash
-        run: python -m PyInstaller --noconfirm --clean --windowed --onefile --name ChimeraCryptoStudio --icon assets/icons/app.ico --add-data 'assets:assets' --add-data 'sources.json:.' --add-data 'crypto_wallet_sources.json:.' --add-data 'data/training_corpus.txt:data' --add-data 'data/training_corpus_manifest.json:data' --add-data 'knowledge_base:knowledge_base' --collect-all torch --collect-all coincurve main.py
-      - name: Build Linux/macOS executable
-        if: runner.os != 'Windows'
-        working-directory: Python-GUI
-        run: python -m PyInstaller --noconfirm --clean --windowed --onefile --name ChimeraCryptoStudio --icon assets/icons/app.png --add-data 'assets:assets' --add-data 'sources.json:.' --add-data 'crypto_wallet_sources.json:.' --add-data 'data/training_corpus.txt:data' --add-data 'data/training_corpus_manifest.json:data' --collect-all torch --collect-all coincurve main.py
-      - name: Generate checksums
-        working-directory: Python-GUI
-        shell: bash
-        run: python -c "import hashlib,pathlib; p=pathlib.Path('dist'); fs=sorted(x for x in p.glob('ChimeraCryptoStudio*') if x.is_file()); (p/'SHA256SUMS.txt').write_text(''.join(hashlib.sha256(x.read_bytes()).hexdigest()+'  '+x.name+'\n' for x in fs))"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: ${{ matrix.artifact }}
-          path: |
-            Python-GUI/dist/ChimeraCryptoStudio*
-            Python-GUI/dist/SHA256SUMS.txt
-          if-no-files-found: error
-          retention-days: 30
-  train-smart-model:
+  train-model:
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: '3.14'
-      - name: Install training dependencies
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: Python-GUI/requirements.txt
+      - name: Install dependencies
         working-directory: Python-GUI
         run: python -m pip install --upgrade pip && python -m pip install -r requirements.txt
-      - name: Train Smart Model
+      - name: Test and train CNN/GRU models
         working-directory: Python-GUI
-        run: python train_smart_model.py --epochs 10 --samples-per-class 1024
+        run: python build_all.py --train --no-exe --epochs 5 --samples-per-class 1024
       - uses: actions/upload-artifact@v4
         with:
-          name: Chimera-Smart-Model-checkpoint
+          name: Chimera-CNN-GRU-trained-model
           path: |
             Python-GUI/models/chimera_smart_model.pt
             Python-GUI/models/chimera_smart_model_report.json
+            Python-GUI/data/training_corpus.txt
             Python-GUI/data/training_corpus_manifest.json
+          if-no-files-found: error
+          retention-days: 30
+  build:
+    needs: train-model
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            platform: windows
+            artifact: ChimeraPythonGUI-Windows
+          - os: ubuntu-latest
+            platform: linux
+            artifact: ChimeraPythonGUI-Linux
+          - os: macos-latest
+            platform: macos
+            artifact: ChimeraPythonGUI-macOS
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install dependencies
+        working-directory: Python-GUI
+        run: python -m pip install --upgrade pip && python -m pip install -r requirements.txt
+      - uses: actions/download-artifact@v4
+        with:
+          name: Chimera-CNN-GRU-trained-model
+          path: Python-GUI
+      - name: Build native executable and release ZIP
+        working-directory: Python-GUI
+        run: python build_all.py --platform ${{ matrix.platform }} --skip-tests
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: |
+            Python-GUI/dist/ChimeraPythonGUI-*-Release.zip
+            Python-GUI/dist/ChimeraPythonGUI*
+            Python-GUI/dist/release/SHA256SUMS.txt
           if-no-files-found: error
           retention-days: 30
