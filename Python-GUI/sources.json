@@ -1,94 +1,129 @@
 {
-  "schema": "python-gui-source-catalog-v1",
+  "schema": "python-gui-source-catalog-v2",
   "target_python": ">=3.14",
-  "scope": "All 17 repositories visible to the connected GitHub account at inventory time; default-branch recursive trees. Counts are .py files, not dependency/config files.",
-  "generated_at": "2026-12-05",
+  "scope": "Recursive default-branch source-tree scan of 17 repositories in the connected GitHub account. Counts are Python files and common dependency/build metadata files; they are not counts of standalone executables.",
+  "generated_at": "2026-12-14",
+  "total_python_files": 1319,
+  "total_dependency_files": 45,
   "repositories": [
     {
       "name": "general",
       "python_files": 71,
-      "dependency_files": 6
+      "dependency_files": 6,
+      "visibility": "public",
+      "default_branch": "master"
     },
     {
       "name": "BizX",
       "python_files": 50,
-      "dependency_files": 13
+      "dependency_files": 13,
+      "visibility": "public",
+      "default_branch": "main"
     },
     {
       "name": "BizXtreme",
       "python_files": 36,
-      "dependency_files": 8
+      "dependency_files": 8,
+      "visibility": "public",
+      "default_branch": "main"
     },
     {
       "name": "test",
-      "python_files": 40,
-      "dependency_files": 2
+      "python_files": 43,
+      "dependency_files": 0,
+      "visibility": "public",
+      "default_branch": "main"
     },
     {
       "name": "VanG",
       "python_files": 0,
       "dependency_files": 0,
-      "visibility": "private"
+      "visibility": "private",
+      "default_branch": "main"
     },
     {
       "name": "eth-key-check",
       "python_files": 20,
-      "dependency_files": 2
+      "dependency_files": 1,
+      "visibility": "public",
+      "default_branch": "main"
     },
     {
       "name": "bruteforce",
       "python_files": 4,
-      "dependency_files": 1
+      "dependency_files": 1,
+      "visibility": "public",
+      "default_branch": "main"
     },
     {
       "name": "keygen",
       "python_files": 0,
-      "dependency_files": 0
+      "dependency_files": 0,
+      "visibility": "public",
+      "default_branch": "main"
     },
     {
       "name": "CPU4096",
       "python_files": 0,
-      "dependency_files": 0
+      "dependency_files": 0,
+      "visibility": "public",
+      "default_branch": "main"
     },
     {
       "name": "PDFreaderPY",
       "python_files": 7,
-      "dependency_files": 1
+      "dependency_files": 1,
+      "visibility": "public",
+      "default_branch": "main"
     },
     {
       "name": "CPU4096Simulator",
       "python_files": 0,
-      "dependency_files": 0
+      "dependency_files": 0,
+      "visibility": "public",
+      "default_branch": "main"
     },
     {
       "name": "nlp",
       "python_files": 232,
-      "dependency_files": 9
+      "dependency_files": 6,
+      "visibility": "public",
+      "default_branch": "main"
     },
     {
       "name": "ChimeraIIOS",
-      "python_files": 391,
-      "dependency_files": 4
+      "python_files": 405,
+      "dependency_files": 3,
+      "visibility": "public",
+      "default_branch": "main"
     },
     {
       "name": "amerhwitat.github.io",
       "python_files": 29,
-      "dependency_files": 1
+      "dependency_files": 1,
+      "visibility": "public",
+      "default_branch": "main"
     },
     {
       "name": "OctavianOS",
-      "python_files": 408,
-      "dependency_files": 4
+      "python_files": 417,
+      "dependency_files": 3,
+      "visibility": "public",
+      "default_branch": "main"
     },
     {
       "name": "LinuxKoronos",
-      "python_files": 0,
-      "dependency_files": 0
+      "python_files": 5,
+      "dependency_files": 0,
+      "visibility": "public",
+      "default_branch": "main"
     },
     {
       "name": "VoiceConnect-P2P",
       "python_files": 0,
-      "dependency_files": 0
+      "dependency_files": 0,
+      "visibility": "public",
+      "default_branch": "main"
     }
   ]
 }
