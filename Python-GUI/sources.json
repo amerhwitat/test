@@ -4,7 +4,7 @@
   "scope": "Recursive default-branch source-tree scan of 17 repositories in the connected GitHub account. Counts are Python files and common dependency/build metadata files; they are not counts of standalone executables.",
   "generated_at": "2026-12-14",
   "total_python_files": 1319,
-  "total_dependency_files": 45,
+  "total_dependency_files": 43,
   "repositories": [
     {
       "name": "general",
