@@ -1,72 +1,67 @@
 {
-  "model": "Chimera Smart Research Model",
+  "model": "Chimera CNN + GRU Technical Research Models",
+  "architecture_version": 2,
   "components": [
     "2-layer character-level GRU language model",
-    "2-layer synthetic weak-RNG detector",
-    "REINFORCE reward policy"
+    "causal 1D CNN character-level language model",
+    "2-layer GRU synthetic sequence classifier",
+    "1D CNN synthetic sequence classifier"
   ],
-  "language_model": {
-    "training_characters": 45578,
-    "vocabulary_size": 142,
-    "sequence_length": 96,
-    "epochs": 10,
-    "losses": [
-      4.681461556752523,
-      3.8884077787399294,
-      3.6098642269770305,
-      3.442176032066345,
-      3.3338235219319663,
-      3.2400685866673786,
-      3.1624020894368488,
-      3.0880653937657674,
-      3.0176922559738157,
-      2.9521536747614543
-    ]
-  },
-  "risk_detector": {
-    "input_bits": 256,
-    "input_layout": "32 time steps x 8 bits per byte",
-    "synthetic_samples_per_class": 1024,
-    "validation_accuracy": 0.8878048658370972,
-    "validation_precision": 1,
-    "validation_recall": 0.7604166666666666,
-    "validation_f1": 0.8639053254437871,
-    "validation_balanced_accuracy": 0.8802083333333333,
-    "validation_confusion_matrix": {
-      "true_negative": 218,
-      "false_positive": 0,
-      "false_negative": 46,
-      "true_positive": 146
-    },
-    "losses": [
-      0.5974174318970114,
-      0.45544437459413556,
-      0.4294362109208453,
-      0.4233343912207562,
-      0.3835610246312791,
-      0.3496309220790863,
-      0.3338847028604452,
-      0.28529485946764116,
-      0.23951631924812344,
-      0.24921540219498717
+  "language_models": {
+    "training_characters": 59420,
+    "vocabulary_size": 144,
+    "sequence_length": 64,
+    "epochs": 5,
+    "gru_losses": [
+      4.586085007108491,
+      3.833235921530888,
+      3.6684714761273614,
+      3.4964937834904113,
+      3.3593315995972732
     ],
-    "mean_epoch_reward": [
-      0.09661835766788843,
-      0.32850241650273837,
-      0.3816425131930821,
-      0.4166666640751604,
-      0.45410627752974414,
-      0.5265700452137685,
-      0.5543478217677794,
-      0.6533816445996796,
-      0.6932367142559825,
-      0.7355072468087294
+    "cnn_losses": [
+      4.494814741200414,
+      3.6979895789047768,
+      3.4280133494015397,
+      3.1777146191432557,
+      2.994368109209784
     ]
   },
-  "device": "cpu",
-  "scope": "Text modeling and weak-generator classification on synthetic controls only. No wallet-key recovery or inverse cryptography.",
-  "evaluation_caveat": "Synthetic-only validation does not establish real-world key security or detect arbitrary weak generators.",
+  "synthetic_sequence_classifiers": {
+    "input_bits": 256,
+    "layout": "32 time steps x 8 bits per byte",
+    "gru": {
+      "validation_accuracy": 0.8195121884346008,
+      "validation_precision": 0.924812030075188,
+      "validation_recall": 0.6577540106951871,
+      "validation_f1": 0.76875,
+      "validation_balanced_accuracy": 0.8064554806839164,
+      "validation_confusion_matrix": {
+        "true_negative": 213,
+        "false_positive": 10,
+        "false_negative": 64,
+        "true_positive": 123
+      },
+      "synthetic_samples_per_class": 1024
+    },
+    "cnn": {
+      "validation_accuracy": 0.8365853428840637,
+      "validation_precision": 1,
+      "validation_recall": 0.6417112299465241,
+      "validation_f1": 0.7817589576547231,
+      "validation_balanced_accuracy": 0.820855614973262,
+      "validation_confusion_matrix": {
+        "true_negative": 223,
+        "false_positive": 0,
+        "false_negative": 67,
+        "true_positive": 120
+      },
+      "synthetic_samples_per_class": 1024
+    }
+  },
   "knowledge_base_included": true,
   "knowledge_base_source": "knowledge_base/CHIMERA_MODEL_KNOWLEDGE.md",
-  "checkpoint_note": "The GitHub Actions workflow retrains and uploads the checkpoint as an Actions artifact; this report records the completed local training run."
+  "device": "cpu",
+  "scope": "Educational text modeling and controlled synthetic sequence classification only; no private-key recovery, candidate generation, signing or wallet discovery.",
+  "evaluation_caveat": "Synthetic-only validation does not establish real-world cryptographic security or production entropy quality."
 }
