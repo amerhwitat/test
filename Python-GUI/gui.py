@@ -105,7 +105,7 @@ class App(tk.Tk):
   ttk.Button(controls,text='Train Smart Model',command=self._start_train).pack(side='left')
   self.bar=ttk.Progressbar(f,maximum=100);self.bar.pack(fill='x',pady=6)
   self.rnn_text=tk.Text(f,height=21,wrap='word');self.rnn_text.pack(fill='both',expand=True)
-  self.rnn_text.insert('end','Import the supplied ZIP or use the bundled sanitized corpus, then train.\\n')
+  self.rnn_text.insert('end','Import the supplied ZIP or use the bundled sanitized corpus, then train.\n')
  def _import_corpus(self):
   zp=filedialog.askopenfilename(title='Select source ZIP',filetypes=[('ZIP archives','*.zip')])
   if not zp:return
@@ -114,7 +114,7 @@ class App(tk.Tk):
    manifest=prepare_corpus(zp,tp or None,ROOT/'data')
    self.corpus_path=ROOT/'data'/'training_corpus.txt'
    self.corpus_label.configure(text=f'Corpus: {manifest["characters"]:,} sanitized characters')
-   self.rnn_text.insert('end',json.dumps(manifest,indent=2)+'\\n')
+   self.rnn_text.insert('end',json.dumps(manifest,indent=2)+'\n')
    self.status.set('Sanitized corpus imported')
   except Exception as e:messagebox.showerror('Corpus import failed',str(e))
  def _start_train(self):
@@ -136,9 +136,9 @@ class App(tk.Tk):
   except Exception as e:self.after(0,lambda:self._error(str(e)))
  def _progress(self,i,n,l):
   self.bar['value']=i/n*100
-  self.rnn_text.insert('end',f'Epoch {i}/{n}: loss={l:.5f}\\n');self.rnn_text.see('end')
+  self.rnn_text.insert('end',f'Epoch {i}/{n}: loss={l:.5f}\n');self.rnn_text.see('end')
  def _trained(self,r):
-  self.rnn_text.insert('end',json.dumps(r,indent=2)+'\\n')
+  self.rnn_text.insert('end',json.dumps(r,indent=2)+'\n')
   self.rnn_text.see('end');self.status.set('Smart Model training complete — checkpoint and report saved')
  def _error(self,e):messagebox.showerror('Training failed',e);self.status.set('Training failed')
  def _save(self,p,data):
