@@ -78,6 +78,9 @@ jobs:
           mkdir -p artifacts
           xvfb-run -a python Python-GUI/program_hub.py --screenshot artifacts/python-gui-workbench.png
           test -s artifacts/python-gui-workbench.png
+      - name: Package collected source archive
+        run: |
+          python -c "import zipfile; from pathlib import Path; Path('artifacts').mkdir(exist_ok=True); z=zipfile.ZipFile('artifacts/collected-python-sources.zip','w',zipfile.ZIP_DEFLATED); [z.write(p,p.as_posix()) for p in Path('Python-GUI/collected').rglob('*.py')]; z.close()"
       - name: Build standalone GUI executable with PyInstaller
         shell: bash
         run: |
@@ -98,6 +101,7 @@ jobs:
           path: |
             dist/Python-GUI*
             Python-GUI/entrypoints.generated.json
+            artifacts/collected-python-sources.zip
             artifacts/python-gui-workbench.png
           if-no-files-found: warn
           retention-days: 90
