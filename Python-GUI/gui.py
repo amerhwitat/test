@@ -4,7 +4,7 @@ from datetime import datetime,timezone
 from pathlib import Path
 import sys
 import tkinter as tk
-from tkinter import ttk,filedialog,messagebox
+from tkinter import ttk,filedialog,messagebox,simpledialog
 from core import audit_csv,derive_addresses
 from bulk_audit import audit_dataset, check_balances
 from training import train, prepare_corpus, sanitize_text
@@ -315,6 +315,7 @@ class App(tk.Tk):
   self.io_input=tk.Text(f,height=5,wrap='word');self.io_input.pack(fill='x',pady=4)
   self.io_input.insert('end','{"input_column": "example"}')
   ttk.Button(f,text='Predict output',command=self._io_predict).pack(anchor='w',pady=4)
+  ttk.Button(f,text='Record verified actual output (self-review)',command=self._io_review_prediction).pack(anchor='w',pady=2)
   self.io_output=tk.Text(f,height=5,wrap='word');self.io_output.pack(fill='both',expand=True,pady=4)
  def _io_choose(self):
   p=filedialog.askopenfilename(title='Choose safe I/O examples',filetypes=[('CSV/TSV','*.csv *.tsv *.txt'),('All files','*.*')])
@@ -344,6 +345,7 @@ class App(tk.Tk):
    values=json.loads(self.io_input.get('1.0','end').strip())
    if not isinstance(values,dict):raise ValueError('Input must be a JSON object.')
    result=predict_behavior(self.io_model,values)
+   self.io_last_inputs=values;self.io_last_prediction=result.get('predicted_output')
    self.io_output.delete('1.0','end');self.io_output.insert('end',json.dumps(result,indent=2))
   except Exception as e:
    messagebox.showerror('Prediction failed',str(e))
@@ -404,6 +406,17 @@ class App(tk.Tk):
     self.status.set(f'Address lookup complete: {len(results)} result(s) saved locally')
    self.after(0,done)
   except Exception as exc:self.after(0,lambda:messagebox.showerror('Address lookup failed',str(exc)))
+ def _io_review_prediction(self):
+  if not hasattr(self,'io_last_prediction'):
+   messagebox.showinfo('No prediction','Run a prediction first.');return
+  actual=simpledialog.askstring('Verify prediction','Enter the observed / correct output:',parent=self)
+  if actual is None:return
+  try:
+   item=self.learning_store.add_prediction_review(self.io_last_inputs,self.io_last_prediction,actual)
+   stats=review_prediction_history(self.learning_store)
+   self.learn_results.insert('end','\\nVerified prediction outcome recorded\\n'+json.dumps(item,indent=2)+'\\nAggregate review: '+json.dumps(stats)+'\\n')
+   self.status.set('Verified outcome saved; use reviewed safe examples for retraining')
+  except Exception as exc:messagebox.showerror('Prediction review rejected',str(exc))
  def _rnn(self):
   f=self.tabs['Smart Model']
   self.corpus_path=RESOURCE/'data'/'training_corpus.txt'
