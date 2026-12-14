@@ -203,6 +203,7 @@ class ProgramHub(tk.Tk):
             return
         local = self._local_path(item)
         risk = item.get("risk", "review")
+        url = item.get("url") or f"https://github.com/amerhwitat/{item.get('repo', '')}/blob/main/{item.get('path', '')}"
         details = (
             f'{item.get("name", "Python program")}\n'
             f'Repository: amerhwitat/{item.get("repo", "")}\n'
@@ -211,7 +212,7 @@ class ProgramHub(tk.Tk):
             f'Risk/review: {risk}\n'
             f'Local source: {local}\n\n'
             f'{item.get("description", "Discovered Python entry point.")}\n\n'
-            f'GitHub: {item.get("url", f"https://github.com/amerhwitat/{item.get("repo", "")}/blob/main/{item.get("path", "")}")}\n\n'
+            f"GitHub: {url}\\n\\n"
             "Execution runs local source code. Review the source and its dependencies before running. "
             "Private-key guessing, credential cracking and brute-force tools are blocked by this launcher."
         )
