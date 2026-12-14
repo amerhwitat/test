@@ -90,3 +90,31 @@ The included CNN/GRU system is a locally trainable educational research model (c
 The Smart Model jointly trains a character GRU, causal character CNN, causal Transformer language model, GRU sequence classifier, CNN sequence classifier, and hybrid CNN-GRU classifier. The integrated model fuses three language-model logits and averages three classifier probability distributions; the training script runs a six-component forward-pass and probability-normalization smoke test before writing the checkpoint. Synthetic sequence validation is a controlled research exercise, not a cryptographic-security test or a general-purpose intelligence benchmark.
 
 The desktop uses the stored `assets/icons/app.png` artwork for its Chimera application icon and generates matching ICO/ICNS/PNG formats at startup/build time. Contextual toolbar and action icons are generated under `assets/icons/` (brain, wallet, database, search, save, send, folder, network, chart, refresh, address, settings); existing code, science, security, and terminal icons remain in use. See `assets/icons/ICON_MAP.md`.
+
+
+## Appearance themes and smart wallet-file import
+
+The GUI now includes a persistent appearance selector with Dark, Light, Midnight,
+Emerald, Rose, Solarized, Ocean, Graphite, Lavender, and High Contrast palettes.
+The selected palette is saved locally in `settings.json`; it styles the ttk
+workspace, tables, inputs, and text areas.
+
+The **Bulk Address Audit** importer reads CSV and TXT files, detects common
+header aliases for public addresses, public keys, transaction IDs, and private-key
+columns, and presents separate public-address, public-key, and transaction lists.
+Bitcoin mainnet address checks include Base58Check P2PKH/P2SH and Bech32/Bech32m
+native SegWit, P2WSH, and Taproot forms. Supplied secp256k1 public keys are
+classified as compressed or uncompressed and used to derive the corresponding
+public address encodings: compressed/uncompressed P2PKH, nested SegWit
+P2SH-P2WPKH, and native SegWit P2WPKH. A supplied address can be matched against
+those public-key-derived forms.
+
+Address-only balance lookups remain read-only and use the public mempool.space
+API. A public address alone cannot reveal whether a legacy P2PKH address was
+created from a compressed or uncompressed public key; likewise, a P2SH address
+does not reveal its redeem script. Those cases are labelled as ambiguous rather
+than guessed. The app does not derive addresses from private keys, inspect
+private-key cell contents, sign transactions, or broadcast payments. A detected
+private-key column is reported only as present; its values are not loaded into
+the UI, logs, model corpus, reports, or network lookups. Unlabelled 64-character
+hex strings in TXT files are not presumed to be transaction IDs.
