@@ -9,7 +9,7 @@ def main():
  if target=="windows" and os.name!="nt":p.error("Build Windows executables on a native Windows runner.")
  if target=="macos" and sys.platform!="darwin":p.error("Build macOS apps on a native macOS runner.")
  run([sys.executable,"tools/generate_assets.py"])
- active=["main.py","gui.py","core.py","bulk_audit.py","imported_tools.py","training.py","smart_model.py","train_smart_model.py","build_all.py","tools/generate_assets.py"]
+ active=["main.py","gui.py","core.py","bulk_audit.py","imported_tools.py","training.py","smart_model.py","train_smart_model.py","io_workbench.py","build_all.py","tools/generate_assets.py"]
  run([sys.executable,"-m","py_compile",*active])
  if not a.skip_tests:run([sys.executable,"-m","pytest","-q","tests"])
  if a.train:run([sys.executable,"train_smart_model.py","--epochs",str(a.epochs),"--samples-per-class",str(a.samples_per_class)])
@@ -21,7 +21,7 @@ def main():
   if (ROOT/src).exists():cmd += ["--add-data",f"{ROOT/src}{sep}{src}"]
  for src in ("sources.json","crypto_wallet_sources.json"):
   if (ROOT/src).exists():cmd += ["--add-data",f"{ROOT/src}{sep}."]
- cmd += ["--collect-all","torch","--collect-all","coincurve","--collect-all","PIL","main.py"]
+ cmd += ["--collect-all","torch","--collect-all","coincurve","--collect-all","PIL","--collect-all","sklearn","main.py"]
  run(cmd)
  exe=ROOT/"dist"/("ChimeraPythonGUI.exe" if target=="windows" else "ChimeraPythonGUI")
  if not exe.exists():raise SystemExit("PyInstaller did not produce the expected executable.")
