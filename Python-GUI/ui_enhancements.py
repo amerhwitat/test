@@ -84,12 +84,31 @@ def install(App, gui_module):
         ttk.Label(bar,text="Choose a workspace palette").pack(side="left",padx=10)
         apply_theme(self,self.theme_var.get())
     def enhanced_bulk_audit(self):
-        original_bulk(self)
         try:
             from wallet_dataset import inspect_wallet_dataset
             report=inspect_wallet_dataset(self.bulk_path.get())
             self.bulk_addresses=report["addresses"]
             self.bulk_dataset_report=report
+            reports=gui_module.ROOT/"reports"
+            reports.mkdir(exist_ok=True)
+            from datetime import datetime, timezone
+            stamp=datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+            safe_report={k:v for k,v in report.items() if k!="rows"}
+            safe_report["rows"]=[{k:v for k,v in row.items() if k not in ("private_key","secret","seed","mnemonic")} for row in report["rows"]]
+            (reports/f"wallet-dataset-{stamp}.json").write_text(json.dumps(safe_report,indent=2),encoding="utf-8")
+            if getattr(self,"bulk_lists_frame",None) is not None:
+                self.bulk_lists_frame.destroy()
+            self.bulk_lists_frame=ttk.LabelFrame(self.tabs["Bulk Address Audit"],text="Detected public data",padding=8)
+            self.bulk_lists_frame.pack(fill="x",before=self.bulk_text,pady=(5,8))
+            columns=ttk.Frame(self.bulk_lists_frame);columns.pack(fill="x",expand=True)
+            self.bulk_list_widgets={}
+            for title,key in (("Public addresses","addresses"),("Public keys","public_keys"),("Transaction IDs","transactions")):
+                pane=ttk.Frame(columns);pane.pack(side="left",fill="both",expand=True,padx=4)
+                ttk.Label(pane,text=f"{title} · {len(report[key])}",font=("Segoe UI",9,"bold")).pack(anchor="w")
+                listing=tk.Listbox(pane,height=4,exportselection=False)
+                listing.pack(fill="both",expand=True)
+                for value in report[key]: listing.insert("end",value)
+                self.bulk_list_widgets[key]=listing
             self.bulk_text.delete("1.0","end")
             self.bulk_text.insert("end",f"SMART IMPORT · {report['file']}\n")
             self.bulk_text.insert("end",f"Detected headers: {', '.join(report['detected_fields']) or 'none (TXT line mode)'}\n")
