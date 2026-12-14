@@ -1,0 +1,43 @@
+{
+  "archive": "python-btc.zip",
+  "python_file_count": 22,
+  "python_files": [
+    "copilot_gui_3.py",
+    "copilot-btc-gui.py",
+    "c001.py",
+    "c002.py",
+    "c003.py",
+    "c004.py",
+    "c005.py",
+    "c006.py",
+    "c007.py",
+    "gen-hex.py",
+    "gen-public-addrs.py",
+    "genx.py",
+    "hex-segwit-converter.py",
+    "historical_periods.py",
+    "BTC.py",
+    "btc_scanner.py",
+    "btc_testnet_gui.py",
+    "burn-to-hex.py",
+    "burn-to-hex-rand.py",
+    "burn-to-hex-rand002.py",
+    "copilot_gui.py",
+    "copilot_gui_2.py"
+  ],
+  "text_file_count": 9,
+  "text_files": [
+    "Generated.txt",
+    "trained.txt",
+    "training_predictions.txt",
+    "btc.txt",
+    "BTC-address-recieve.txt",
+    "btc-mini.txt",
+    "burn-addresses-btc.txt",
+    "burn-hex.txt",
+    "burn-hex-alone.txt"
+  ],
+  "handling": "The integrated distributable retains the Python scripts for view/export only. TXT filenames are preserved with redaction summaries; raw address lists, key-like hex, public-key dumps and candidate/prediction records are not redistributed or used as generative training targets.",
+  "app_import": "Use the Python Sources tab > Import ZIP to inspect .py files and sanitized .txt files from a local ZIP. Imported Python scripts are never executed.",
+  "full_package": "The full integrated package attached in this conversation contains the complete preserved source catalog."
+}
