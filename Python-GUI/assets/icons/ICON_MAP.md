@@ -1,6 +1,6 @@
 # Chimera Python-GUI icon map
 
-The application identity uses the stored `app.png` artwork. `tools/generate_assets.py` preserves that image and derives `chimera.png`, `chimera.ico`, and `chimera.icns` from it. It also generates a consistent, transparent-background icon family for UI actions.
+The application identity uses the stored `app.png` artwork. `main.py` explicitly selects the generated `chimera.png` as the desktop/window/taskbar icon; `tools/generate_assets.py` derives `chimera.png`, `chimera.ico`, and `chimera.icns` from the stored artwork. It also generates a consistent, transparent-background icon family for UI actions.
 
 | Icon | Intended use |
 |---|---|
@@ -22,3 +22,9 @@ The application identity uses the stored `app.png` artwork. `tools/generate_asse
 | `settings.png` | Configuration |
 
 The ChatGPT Library search surfaced Chimera desktop concept boards and technical infographics rather than a standalone licensed icon pack. The UI therefore uses the repository's existing stored icons plus original generated glyphs, rather than cropping icons out of infographic artwork.
+
+## Contextual button assignment
+
+`gui.py` applies generated icons to unbranded buttons by action label after the full interface is built. Collection, audit, source/code, Smart Model, wallet, search, save/export, import/browse, repository/network, knowledge/database, metrics, refresh/retrain, address/location, and settings actions each receive their matching glyph. Existing buttons with explicitly assigned images keep their original artwork.
+
+The ChatGPT Library search also located the **Dual OS Application Launcher Icon Sheet** and **VoiceConnect P2P App Showcase**. Those are composite reference boards, not clean individual icon assets, so the Python GUI uses its dedicated transparent icon family instead of cropping unrelated UI artwork.
