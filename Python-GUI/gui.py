@@ -164,13 +164,13 @@ class App(tk.Tk):
  def _decorate_buttons(self,parent):
   """Apply contextual generated icons to buttons that do not already have artwork."""
   rules=[
-   (("collect","terminal"),"terminal.png"),(("audit","security","verify"),"security.png"),
+   (("collect","terminal"),"library-terminal.png"),(("audit","security","verify"),"library-security.png"),
    (("source","code","script"),"code.png"),(("smart model","train","learning","learn"),"brain.png"),
-   (("wallet","payment","transaction"),"wallet.png"),(("search","lookup","find"),"search.png"),
-   (("save","export","download","copy"),"save.png"),(("import","browse","open file","corpus"),"folder.png"),
-   (("repository","network","connect"),"network.png"),(("knowledge","database","history"),"database.png"),
-   (("metric","report","accuracy","chart"),"chart.png"),(("refresh","retrain","reload"),"refresh.png"),
-   (("address","geocode","location"),"address.png"),(("setting","configure","preference"),"settings.png")
+   (("wallet","payment","transaction"),"wallet.png"),(("search","lookup","find"),"library-browser.png"),
+   (("save","export","download","copy"),"save.png"),(("import","browse","open file","corpus"),"library-folder.png"),
+   (("repository","network","connect"),"library-network.png"),(("knowledge","database","history"),"database.png"),
+   (("metric","report","accuracy","chart"),"library-monitor.png"),(("refresh","retrain","reload"),"refresh.png"),
+   (("address","geocode","location"),"address.png"),(("setting","configure","preference"),"library-settings.png")
   ]
   for child in parent.winfo_children():
    if isinstance(child,ttk.Button):
@@ -208,7 +208,7 @@ class App(tk.Tk):
 
  def _add_toolbar(self,parent,notebook):
   bar=ttk.Frame(parent);bar.pack(fill='x',pady=(8,0))
-  items=[('Collect Sources','Collect','terminal.png'),('CSV Audit','Audit','security.png'),('Imported Utilities','Address tools','code.png'),('Smart Model','Smart Model','brain.png'),('Python Sources','Source Catalog','code.png'),('Knowledge Base','Knowledge','database.png'),('Wallet Explorer','Wallet Explorer','wallet.png')]
+  items=[('Collect Sources','Collect','library-terminal.png'),('CSV Audit','Audit','library-security.png'),('Imported Utilities','Address tools','code.png'),('Smart Model','Smart Model','brain.png'),('Python Sources','Source Catalog','code.png'),('Knowledge Base','Knowledge','database.png'),('Wallet Explorer','Wallet Explorer','wallet.png')]
   for tab,label,asset in items:
    self._asset_button(bar,label,lambda name=tab:notebook.select(self.tabs[name]),asset,side='left',padx=(0,7))
  def _imported_tools(self):
@@ -548,7 +548,7 @@ class App(tk.Tk):
   ttk.Label(row,text='Network').pack(side='left')
   ttk.Combobox(row,textvariable=self.wallet_network,values=['Bitcoin',*CHAINS.keys()],state='readonly',width=22).pack(side='left',padx=6)
   ttk.Entry(row,textvariable=self.wallet_address).pack(side='left',fill='x',expand=True,padx=5)
-  self._asset_button(row,'Explore address',self._wallet_inspect,'search.png',side='left')
+  self._asset_button(row,'Explore address',self._wallet_inspect,'library-browser.png',side='left')
   self.wallet_results=tk.Text(f,height=15,wrap='word');self.wallet_results.pack(fill='both',expand=True,pady=6)
   ttk.Separator(f).pack(fill='x',pady=6)
   ttk.Label(f,text='Prepare a payment request for your own wallet (no key handling or broadcasting)',font=('Segoe UI',11,'bold')).pack(anchor='w')
