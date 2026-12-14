@@ -21,10 +21,10 @@ The application identity uses the stored `app.png` artwork. `main.py` explicitly
 | `address.png` | Address-related tools |
 | `settings.png` | Configuration |
 
-The ChatGPT Library search surfaced Chimera desktop concept boards and technical infographics rather than a standalone licensed icon pack. The UI therefore uses the repository's existing stored icons plus original generated glyphs, rather than cropping icons out of infographic artwork.
+The ChatGPT Library search surfaced the **Dual OS Application Launcher Icon Sheet** and **VoiceConnect P2P App Showcase**. The launcher sheet contains distinct rounded-square app glyphs; seven relevant glyphs are stored in `library_icon_atlas.b64` and expanded by `tools/generate_assets.py` into `library-*.png` assets. The VoiceConnect showcase is a composite mockup and is not used as an icon source.
 
 ## Contextual button assignment
 
-`gui.py` applies generated icons to unbranded buttons by action label after the full interface is built. Collection, audit, source/code, Smart Model, wallet, search, save/export, import/browse, repository/network, knowledge/database, metrics, refresh/retrain, address/location, and settings actions each receive their matching glyph. Existing buttons with explicitly assigned images keep their original artwork.
+`gui.py` applies generated icons to unbranded buttons by action label after the full interface is built. Collection, audit, browser/search, import/browse, repository/network, monitoring/reporting, and settings actions use matching icons extracted from the Library sheet. Smart Model, wallet, save/export, database, refresh/retrain, address/location and send actions use the dedicated generated glyphs. The `main.py` launcher explicitly binds the app window/taskbar identity to the Chimera application icon. Existing buttons with explicitly assigned images keep their original artwork.
 
 The ChatGPT Library search also located the **Dual OS Application Launcher Icon Sheet** and **VoiceConnect P2P App Showcase**. Those are composite reference boards, not clean individual icon assets, so the Python GUI uses its dedicated transparent icon family instead of cropping unrelated UI artwork.
