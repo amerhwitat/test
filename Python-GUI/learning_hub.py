@@ -150,13 +150,13 @@ class LearningStore:
                            + "; predicted output: " + str(item.get("predicted_output"))
                            + "; observed output: " + str(item.get("observed_output")),
                            "user_verified_prediction_outcome"))
-        content = "\\n\\n".join(f"### {title}\\nSource: {source}\\n\\n{body}" for title, body, source in blocks)
+        content = "\n\n".join(f"### {title}\nSource: {source}\n\n{body}" for title, body, source in blocks)
         if len(content) < 100:
             raise ValueError("There is not enough reviewed knowledge to prepare a training corpus.")
         target = Path(destination)
         target.parent.mkdir(parents=True, exist_ok=True)
         tmp = target.with_suffix(target.suffix + ".tmp")
-        tmp.write_text(content + "\\n", encoding="utf-8")
+        tmp.write_text(content + "\n", encoding="utf-8")
         tmp.replace(target)
         return {"path": str(target), "characters": len(content), "records": len(blocks),
                 "included_web_sources": sum(1 for x in data["web_knowledge"] if x.get("review_status") == "user_reviewed"),
