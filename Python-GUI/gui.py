@@ -148,8 +148,12 @@ class App(tk.Tk):
   except Exception:pass
  def _add_toolbar(self,parent,notebook):
   bar=ttk.Frame(parent);bar.pack(fill='x',pady=(8,0))
-  for tab,label in [('Collect Sources','🗂 Collect'),('CSV Audit','🛡 Audit'),('Imported Utilities','⚙ Address tools'),('Smart Model','🧠 Smart Model')]:
-   ttk.Button(bar,text=label,command=lambda name=tab:notebook.select(self.tabs[name])).pack(side='left',padx=(0,7))
+  items=[('Collect Sources','Collect','terminal.png'),('CSV Audit','Audit','security.png'),('Imported Utilities','Address tools','code.png'),('Smart Model','Smart Model','science.png')]
+  for tab,label,asset in items:
+   try:
+    img=tk.PhotoImage(file=str(RESOURCE/'assets'/'icons'/asset)).subsample(2,2);self.icon_cache[tab]=img
+    ttk.Button(bar,text=label,image=img,compound='left',command=lambda name=tab:notebook.select(self.tabs[name])).pack(side='left',padx=(0,7))
+   except Exception:ttk.Button(bar,text=label,command=lambda name=tab:notebook.select(self.tabs[name])).pack(side='left',padx=(0,7))
  def _imported_tools(self):
   f=self.tabs['Imported Utilities']
   ttk.Label(f,text='Utilities consolidated from the supplied Python/BTC ZIP',font=('Segoe UI',14,'bold')).pack(anchor='w')
