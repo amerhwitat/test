@@ -7,6 +7,7 @@ from __future__ import annotations
 import json
 import re
 import time
+import threading
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -14,6 +15,8 @@ from urllib.parse import quote, urlencode
 from urllib.request import Request, urlopen
 
 SCHEMA_VERSION = 1
+_NOMINATIM_LOCK = threading.Lock()
+_NOMINATIM_LAST_REQUEST = 0.0
 DEFAULT_KNOWLEDGE = [
     {"topic": "Python standard library", "content": "Python's standard library includes pathlib for filesystem paths, json for structured data, urllib for HTTP requests, and unittest/pytest-compatible test patterns.", "source_url": "https://docs.python.org/3/library/", "source_type": "official documentation"},
     {"topic": "Tkinter GUI", "content": "Tkinter is Python's standard interface to Tcl/Tk. Long-running network and training work should run outside the UI event loop, with results marshalled back to the UI thread.", "source_url": "https://docs.python.org/3/library/tkinter.html", "source_type": "official documentation"},
@@ -207,8 +210,14 @@ def search_public_knowledge(query: str) -> list[dict[str, str]]:
     return results
 
 def lookup_address(query: str) -> list[dict[str, Any]]:
-    """Geocode an address/place using OpenStreetMap Nominatim (one request per invocation)."""
+    """Geocode using Nominatim while respecting its one-request-per-second public policy."""
+    global _NOMINATIM_LAST_REQUEST
     query = _safe_text(query, 300)
+    with _NOMINATIM_LOCK:
+        wait = 1.1 - (time.monotonic() - _NOMINATIM_LAST_REQUEST)
+        if wait > 0:
+            time.sleep(wait)
+        _NOMINATIM_LAST_REQUEST = time.monotonic()
     url = "https://nominatim.openstreetmap.org/search?" + urlencode({
         "q": query, "format": "jsonv2", "addressdetails": 1, "limit": 5})
     rows = _http_json(url)
