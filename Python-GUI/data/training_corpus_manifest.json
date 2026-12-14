@@ -1,5 +1,5 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "corpus_file": "training_corpus.txt",
   "characters": 2741,
   "included_sources": [
@@ -55,9 +55,33 @@
     }
   ],
   "policy": "No private-key/WIF/mnemonic values, candidate-key predictions or address lists are language-model targets.",
-  "purpose": "safe local character-level RNN training with curated assistant-authored technical reference notes",
+  "purpose": "CNN and GRU character-level language model training on sanitized technical notes",
   "model_authored_knowledge_provenance": "Readable assistant-authored technical reference notes; not ChatGPT proprietary training data or model weights.",
   "model_authored_knowledge_file": "knowledge_base/CHIMERA_MODEL_KNOWLEDGE.md",
   "exclusions_policy": "No private-key/WIF/mnemonic values, candidate-key prediction files, or address lists are language-model targets.",
-  "model_authored_knowledge_included_at_training": true
+  "model_authored_knowledge_included_at_training": true,
+  "model_families": [
+    "causal 1D CNN",
+    "2-layer GRU"
+  ],
+  "training_topics": [
+    "cryptography",
+    "Bitcoin and blockchain",
+    "CNN",
+    "RNN",
+    "LSTM",
+    "GRU",
+    "Transformers",
+    "machine learning",
+    "Python",
+    "operating systems",
+    "networking",
+    "databases",
+    "cybersecurity",
+    "data engineering",
+    "statistics",
+    "HCI"
+  ],
+  "model_authored_knowledge_source": "knowledge_base/CHIMERA_MODEL_KNOWLEDGE.md",
+  "sensitive_data_policy": "No private keys, WIFs, mnemonics, public-address lists, public-key dumps, or candidate prediction records are generative model targets."
 }
