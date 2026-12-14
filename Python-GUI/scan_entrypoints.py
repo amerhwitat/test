@@ -44,7 +44,7 @@ def main() -> int:
     errors = []
     for path in sorted(root.rglob("*.py")):
         rel = path.relative_to(root)
-        if any(part.casefold() in SKIP_PARTS for part in rel.parts):
+        if any(part.casefold() in SKIP_PARTS for part in rel.parts[1:-1]):
             continue
         try:
             source = path.read_text(encoding="utf-8")
@@ -61,7 +61,7 @@ def main() -> int:
         repo = rel.parts[0] if rel.parts else "unknown"
         source_path = Path(*rel.parts[1:]) if len(rel.parts) > 1 else Path()
         normalized = rel.as_posix().casefold()
-        if any(word in normalized for word in RESTRICTED_WORDS):
+        if repo.casefold() == "eth-key-check" or any(word in normalized for word in RESTRICTED_WORDS):
             risk = "restricted"
         elif any(word in normalized for word in REVIEW_WORDS):
             risk = "review"
