@@ -118,3 +118,12 @@ private-key cell contents, sign transactions, or broadcast payments. A detected
 private-key column is reported only as present; its values are not loaded into
 the UI, logs, model corpus, reports, or network lookups. Unlabelled 64-character
 hex strings in TXT files are not presumed to be transaction IDs.
+
+
+## Desktop appearance and wallet dataset import
+
+The desktop appearance selector offers Dark, Light, Midnight, Emerald, Rose, Solarized, Ocean, Graphite, Lavender and High Contrast palettes. The selection is saved locally in `settings.json` and restored on the next launch.
+
+The **Bulk Address Audit** tab imports header-aware CSV and TXT datasets. It recognizes public address, public key, transaction ID and private-key column headers (including common aliases), then separates validated public addresses, curve-validated compressed/uncompressed secp256k1 public keys and transaction IDs into distinct lists. Public keys can be mapped locally to compressed P2PKH, uncompressed P2PKH, nested SegWit P2SH-P2WPKH and native SegWit P2WPKH address forms. Address-only classification also recognizes legacy P2PKH/P2SH, native P2WPKH/P2WSH and Taproot P2TR.
+
+Private-key column names are detected for awareness, but secret cells are discarded after file parsing. They are not displayed, exported, passed to derivation, used for model training, or sent to public explorers. Unheaded 64-character hexadecimal TXT lines are treated as ambiguous rather than assumed to be transaction IDs. Public address lookups are optional and read-only; they can expose queried public addresses to the selected third-party explorer. Results include confirmed and pending BTC balance, funded/spent satoshis, transaction counts, address type and provider metadata. A public address balance is a point-in-time explorer result, not proof of ownership or a guarantee of spendable funds.
