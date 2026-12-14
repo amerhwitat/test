@@ -156,13 +156,14 @@ def inspect_wallet_dataset(path):
         address=get("address"); pubkey=get("public_key"); tx=get("transaction")
         if not has_header:
             value=str(values[0]).strip() if values else ""
-            if re.fullmatch(r"[0-9a-fA-F]{64}",value): tx=None  # Ambiguous without a transaction header; do not assume txid.
-            elif value.lower().startswith(("bc1","1","3")): address=value
+            if value.lower().startswith(("bc1","1","3")): address=value
             elif re.fullmatch(r"(02|03|04)[0-9a-fA-F]{64,128}",value): pubkey=value
-            else: address=value
+            # Unlabelled hex/WIF/unknown strings are intentionally not retained.
         pub_type=classify_public_key(pubkey) if pubkey else "Missing"
-        derived=derive_public_addresses(pubkey) if pubkey and not pub_type.startswith("Invalid") else {}
+        if pub_type.startswith("Invalid"): pubkey=None
+        derived=derive_public_addresses(pubkey) if pubkey else {}
         address_type=classify_btc_address(address) if address else "Missing"
+        if address_type.startswith("Invalid"): address=None
         item={
             "row":index,"address":address or None,"address_type":address_type,
             "public_key":pubkey or None,"public_key_type":pub_type,
