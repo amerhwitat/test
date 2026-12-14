@@ -1,35 +1,29 @@
-# Python-GUI — Chimera Unified Python Research Studio
+# Python-GUI — Chimera Smart Research Studio
 
-A unified Tkinter desktop application for the Python source inventory, crypto/wallet source catalog, local source collection, Bitcoin test-vector verification, address derivation, and synthetic 10-layer GRU research.
+Unified Tkinter desktop application combining repository/source browsing, source collection, Bitcoin test-vector verification, address derivation and neural research.
 
-## GUI tabs
-- **Repositories:** browse the indexed amerhwitat repositories and open GitHub pages.
-- **Crypto Sources:** browse the crypto/wallet source index; external code is not executed automatically.
-- **Collect Sources:** clone/update indexed repositories and copy Python/dependency files while preserving paths. Git and repository access are required; private repositories need local credentials.
-- **CSV Audit:** verify user-supplied `private_key,address` test-vector rows; reports omit private-key values.
-- **Address Derivation:** compressed/uncompressed Bitcoin P2PKH and native SegWit v0 P2WPKH.
-- **10-Layer GRU:** optional PyTorch experiment using ephemeral synthetic weak-pattern and secure-random controls.
-- JSON report export and RNN checkpoint output.
+## Smart Model
+- 10-layer character-level GRU language model trained on sanitized research text.
+- 10-layer GRU weak-generator classifier trained only on synthetic secure-random and deliberately weak controls.
+- REINFORCE policy-gradient reward head with positive reward for correct synthetic classification and negative reward for incorrect actions.
+- ZIP corpus importer, redaction/exclusion manifest, progress display, PyTorch checkpoint and JSON report.
 
-The uploaded research text contained incomplete/malformed snippets, not independent runnable modules. The implementation reconstructs the intended features and corrects missing identifiers, indentation and truncated expressions.
+This is a compact local RNN language model, not a frontier-scale LLM. It does not learn an inverse cryptographic function or recover private keys.
 
-## Security scope
-Use disposable test vectors only; never import keys controlling funds. Private-key values are processed in memory and are not included in reports. The RNN uses synthetic examples only. This app does not search for wallets, guess unknown secrets, or recover private keys.
+## Supplied training material
+The bundled sanitized corpus is based on Generated.txt from the supplied ZIP and the research-notes attachment. Key-like hex values and Bitcoin addresses are redacted. Address lists and candidate/prediction files (btc.txt, trained.txt, training_predictions.txt, btc-mini.txt, BTC-address-recieve.txt, burn-addresses-btc.txt, burn-hex.txt, burn-hex-alone.txt) are excluded from generative training. See data/training_corpus_manifest.json.
 
-## Run from source
-```bash
-python -m pip install -r requirements.txt
-python main.py
-```
-Python 3.13+ recommended. Tkinter must be available.
+Use the Import ZIP corpus button in the Smart Model tab to build a fresh sanitized corpus. The importer redacts private-key-like hex, public-key hex, WIF-like strings and Bitcoin addresses.
 
-## Build PyInstaller executables
-Run the matching script on the target OS (PyInstaller does not cross-compile):
-- Linux: `./build_linux.sh`
-- Windows: `build_windows.bat`
-- macOS: `./build_macos.sh`
+## Run and train
+    python -m pip install -r requirements.txt
+    python main.py
+    python train_smart_model.py --epochs 2 --samples-per-class 160
 
-The repository-level GitHub Actions workflow builds Linux, Windows `.exe`, and macOS artifacts on hosted runners and uploads them for 30 days. PyTorch is bundled for the GRU tab, so executables can be large.
+The checkpoint and report are written to models/. Tkinter is required. Other tabs retain repository browsing, source collection, CSV verification and deterministic address derivation.
 
-## Inventory
-`sources.json` is a 2026-12-05 snapshot of 17 repositories, not a guaranteed exhaustive/current scan. `crypto_wallet_sources.json` is a discovery index, not a safety guarantee. Refresh before relying on either.
+## PyInstaller builds
+Run on the target OS (PyInstaller does not cross-compile): bash build_linux.sh, build_windows.bat, or bash build_macos.sh. GitHub Actions builds Linux, Windows and macOS executables and separately trains/uploads a Smart Model checkpoint artifact.
+
+## Security and scientific limits
+Never enter wallet seeds or keys controlling funds. No real wallet secrets are used for model training. Synthetic validation accuracy measures only the synthetic weak-generator experiment, not wallet-key recovery. Exact address derivation and verification remain deterministic cryptographic operations.

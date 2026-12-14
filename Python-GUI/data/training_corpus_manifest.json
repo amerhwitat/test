@@ -1,0 +1,52 @@
+{
+  "schema_version": 1,
+  "corpus_file": "training_corpus.txt",
+  "characters": 2741,
+  "included_sources": [
+    {
+      "name": "Generated.txt",
+      "source": "python-btc.zip",
+      "note": "Key-like hexadecimal fields redacted."
+    },
+    {
+      "name": "Pasted text.txt",
+      "source": "research attachment",
+      "note": "Research notes sanitized; key-like hex and public addresses redacted."
+    }
+  ],
+  "excluded_sources": [
+    {
+      "name": "btc.txt",
+      "reason": "Address list, candidate-key prediction output, or key-like material excluded from language-model training."
+    },
+    {
+      "name": "trained.txt",
+      "reason": "Address list, candidate-key prediction output, or key-like material excluded from language-model training."
+    },
+    {
+      "name": "training_predictions.txt",
+      "reason": "Address list, candidate-key prediction output, or key-like material excluded from language-model training."
+    },
+    {
+      "name": "btc-mini.txt",
+      "reason": "Address list, candidate-key prediction output, or key-like material excluded from language-model training."
+    },
+    {
+      "name": "BTC-address-recieve.txt",
+      "reason": "Address list, candidate-key prediction output, or key-like material excluded from language-model training."
+    },
+    {
+      "name": "burn-addresses-btc.txt",
+      "reason": "Address list, candidate-key prediction output, or key-like material excluded from language-model training."
+    },
+    {
+      "name": "burn-hex.txt",
+      "reason": "Address list, candidate-key prediction output, or key-like material excluded from language-model training."
+    },
+    {
+      "name": "burn-hex-alone.txt",
+      "reason": "Address list, candidate-key prediction output, or key-like material excluded from language-model training."
+    }
+  ],
+  "policy": "No private-key/WIF/mnemonic values, candidate-key predictions or address lists are language-model targets."
+}

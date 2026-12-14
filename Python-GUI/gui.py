@@ -6,7 +6,7 @@ import sys
 import tkinter as tk
 from tkinter import ttk,filedialog,messagebox
 from core import audit_csv,derive_addresses
-from training import train
+from training import train, prepare_corpus
 RESOURCE=Path(getattr(sys,'_MEIPASS',Path(__file__).resolve().parent))
 ROOT=Path.home()/'ChimeraPythonGUIData' if getattr(sys,'frozen',False) else Path(__file__).resolve().parent
 ROOT.mkdir(parents=True,exist_ok=True)
@@ -18,7 +18,7 @@ class App(tk.Tk):
   top=ttk.Frame(self,padding=14);top.pack(fill='x');ttk.Label(top,text='CHIMERA PYTHON-GUI',font=('Segoe UI',18,'bold')).pack(anchor='w');ttk.Label(top,text='Unified repository tools · cryptographic test-vector audit · synthetic GRU research').pack(anchor='w')
   nb=ttk.Notebook(self);nb.pack(fill='both',expand=True,padx=14,pady=8)
   self.tabs={}
-  for name in ['Overview','Repositories','Crypto Sources','Collect Sources','CSV Audit','Address Derivation','10-Layer GRU']:
+  for name in ['Overview','Repositories','Crypto Sources','Collect Sources','CSV Audit','Address Derivation','Smart Model']:
    f=ttk.Frame(nb,padding=14);nb.add(f,text=name);self.tabs[name]=f
   self._overview();self._repos();self._sources();self._collector();self._audit();self._derive();self._rnn()
   ttk.Label(self,textvariable=self.status,relief='sunken',anchor='w',padding=6).pack(fill='x',side='bottom')
@@ -90,16 +90,56 @@ class App(tk.Tk):
   except Exception as e:messagebox.showerror('Derivation error',str(e));return
   self.key.set('');self.addr_text.delete('1.0','end');self.addr_text.insert('end',json.dumps(r,indent=2)+'\nPrivate-key input cleared and not exported.')
  def _rnn(self):
-  f=self.tabs['10-Layer GRU'];ttk.Label(f,text='Synthetic-only 10-layer GRU experiment; does not ingest wallet CSVs or recover keys.').pack(anchor='w');row=ttk.Frame(f);row.pack(anchor='w',pady=8);self.epochs=tk.IntVar(value=3);ttk.Label(row,text='Epochs').pack(side='left');ttk.Spinbox(row,from_=1,to=20,textvariable=self.epochs,width=5).pack(side='left',padx=6);ttk.Button(row,text='Train',command=self._start_train).pack(side='left');self.bar=ttk.Progressbar(f,maximum=100);self.bar.pack(fill='x',pady=6);self.rnn_text=tk.Text(f,height=21);self.rnn_text.pack(fill='both',expand=True)
+  f=self.tabs['Smart Model']
+  self.corpus_path=RESOURCE/'data'/'training_corpus.txt'
+  if not self.corpus_path.is_file(): self.corpus_path=ROOT/'data'/'training_corpus.txt'
+  ttk.Label(f,text='10-layer character-GRU language model + 10-layer synthetic weak-RNG detector + REINFORCE reward policy.',wraplength=900).pack(anchor='w')
+  ttk.Label(f,text='Only sanitized research text and synthetic controls are trained. Key-like strings, address lists and candidate-key predictions are excluded.',wraplength=900).pack(anchor='w',pady=6)
+  row=ttk.Frame(f);row.pack(fill='x',pady=6)
+  self.corpus_label=ttk.Label(row,text=f'Corpus: {self.corpus_path.name}');self.corpus_label.pack(side='left',fill='x',expand=True)
+  ttk.Button(row,text='Import ZIP corpus...',command=self._import_corpus).pack(side='right')
+  controls=ttk.Frame(f);controls.pack(anchor='w',pady=6)
+  self.epochs=tk.IntVar(value=2)
+  ttk.Label(controls,text='Epochs').pack(side='left')
+  ttk.Spinbox(controls,from_=1,to=10,textvariable=self.epochs,width=5).pack(side='left',padx=6)
+  ttk.Button(controls,text='Train Smart Model',command=self._start_train).pack(side='left')
+  self.bar=ttk.Progressbar(f,maximum=100);self.bar.pack(fill='x',pady=6)
+  self.rnn_text=tk.Text(f,height=21,wrap='word');self.rnn_text.pack(fill='both',expand=True)
+  self.rnn_text.insert('end','Import the supplied ZIP or use the bundled sanitized corpus, then train.\\n')
+ def _import_corpus(self):
+  zp=filedialog.askopenfilename(title='Select source ZIP',filetypes=[('ZIP archives','*.zip')])
+  if not zp:return
+  tp=filedialog.askopenfilename(title='Optional research notes',filetypes=[('Text files','*.txt'),('All files','*.*')])
+  try:
+   manifest=prepare_corpus(zp,tp or None,ROOT/'data')
+   self.corpus_path=ROOT/'data'/'training_corpus.txt'
+   self.corpus_label.configure(text=f'Corpus: {manifest["characters"]:,} sanitized characters')
+   self.rnn_text.insert('end',json.dumps(manifest,indent=2)+'\\n')
+   self.status.set('Sanitized corpus imported')
+  except Exception as e:messagebox.showerror('Corpus import failed',str(e))
  def _start_train(self):
-  epochs=max(1,min(20,int(self.epochs.get())));threading.Thread(target=self._train,args=(epochs,),daemon=True).start();self.status.set('Training synthetic GRU…')
+  if not self.corpus_path.is_file():
+   messagebox.showerror('Corpus missing','Import a ZIP corpus before training.');return
+  epochs=max(1,min(10,int(self.epochs.get())))
+  threading.Thread(target=self._train,args=(epochs,),daemon=True).start()
+  self.status.set('Training language model and reward policy...')
  def _train(self,epochs):
   try:
    def cb(i,n,l):self.after(0,lambda:self._progress(i,n,l))
-   model,r=train(cb,epochs);import torch;path=Path.home()/'chimera_crypto_rnn.pt';torch.save(model.state_dict(),path);r['checkpoint_path']=str(path);self.after(0,lambda:self._trained(r))
+   model,r=train(cb,epochs,corpus_path=self.corpus_path)
+   import torch
+   path=ROOT/'models'/'chimera_smart_model.pt';path.parent.mkdir(parents=True,exist_ok=True)
+   torch.save(model.state_dict(),path);r['checkpoint_path']=str(path)
+   report_path=ROOT/'models'/'chimera_smart_model_report.json'
+   report_path.write_text(json.dumps(r,indent=2),encoding='utf-8')
+   self.after(0,lambda:self._trained(r))
   except Exception as e:self.after(0,lambda:self._error(str(e)))
- def _progress(self,i,n,l):self.bar['value']=i/n*100;self.rnn_text.insert('end',f'Epoch {i}/{n}: loss={l:.5f}\n')
- def _trained(self,r):self.rnn_text.insert('end',json.dumps(r,indent=2)+'\n');self.status.set('GRU training complete')
+ def _progress(self,i,n,l):
+  self.bar['value']=i/n*100
+  self.rnn_text.insert('end',f'Epoch {i}/{n}: loss={l:.5f}\\n');self.rnn_text.see('end')
+ def _trained(self,r):
+  self.rnn_text.insert('end',json.dumps(r,indent=2)+'\\n')
+  self.rnn_text.see('end');self.status.set('Smart Model training complete — checkpoint and report saved')
  def _error(self,e):messagebox.showerror('Training failed',e);self.status.set('Training failed')
  def _save(self,p,data):
   data=dict(data);data['generated_at']=datetime.now(timezone.utc).isoformat();Path(p).write_text(json.dumps(data,indent=2),encoding='utf-8');self.status.set('Report saved')

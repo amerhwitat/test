@@ -1,0 +1,23 @@
+# Sanitized training corpus: Generated.txt from the supplied ZIP and research notes
+# All key-like hexadecimal values and public addresses are redacted.
+### SOURCE: Generated.txt (ZIP)
+Format: predicted_first_field_hex ; original_second_field_hex ; status
+[64_HEX_REDACTED] ; [NUMERIC_FIELD_REDACTED] ; OK
+[64_HEX_REDACTED] ; [NUMERIC_FIELD_REDACTED] ; OK
+[64_HEX_REDACTED] ; [NUMERIC_FIELD_REDACTED] ; OK
+[64_HEX_REDACTED] ; [NUMERIC_FIELD_REDACTED] ; OK
+
+### SOURCE: Research notes
+A private key is 32 bytes, 256 bits, or 64 hexadecimal digits. A public address is derived through elliptic-curve cryptography and hashing. A known key and address pair can be checked by deterministic forward calculation. A model that memorizes known pairs has not learned an inverse cryptographic function.
+
+A research model can classify deliberately weak synthetic key generators against independent secure-random controls. Weak synthetic patterns include repeated bytes, a short random prefix followed by zero bytes, and repeated short blocks. Secure controls are generated independently using a cryptographically secure random source.
+
+The recurrent architecture has ten GRU layers and processes a 256-bit input. A separate character-level recurrent language model learns from sanitized research text. A reward-policy head gives positive reward for correct synthetic classification and negative reward for an incorrect action. The policy-gradient experiment is restricted to synthetic labels.
+
+Bitcoin P2PKH, native SegWit, and Ethereum use different address encodings and derivation rules. Exact address verification remains deterministic cryptographic calculation, not neural generation. Repeated prefixes or low character diversity are warning indicators, not proof of compromised randomness.
+
+A dataset containing one thousand known key-address pairs does not meaningfully reduce the search space of an independently generated 256-bit key. The probability of guessing one particular uniformly random 256-bit key is one in 2^256. Recovering an unknown independently generated secure key from its address is not a practical neural-network capability.
+
+Never place real wallet private keys, wallet seeds, or mnemonic phrases into an online model or third-party training service. Use synthetic test material only. The model's validation accuracy measures classification of its synthetic weak-generator experiment; it does not measure the ability to recover wallet secrets.
+
+Research should distinguish memorization, forward address derivation, weak-generator detection, and cryptographic inversion. The useful experimental question is whether neural models identify intentionally weak random generators more accurately than simple statistical baselines.

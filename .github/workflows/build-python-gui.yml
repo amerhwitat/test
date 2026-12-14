@@ -1,4 +1,4 @@
-name: Build Python-GUI PyInstaller executables
+name: Build Python-GUI PyInstaller executables and train Smart Model
 on:
   push:
     paths:
@@ -20,37 +20,61 @@ jobs:
           - os: macos-latest
             artifact: ChimeraCryptoStudio-macos
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 60
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.14'
       - name: Install dependencies
-        run: python -m pip install --upgrade pip && python -m pip install -r Python-GUI/requirements.txt pytest
+        working-directory: Python-GUI
+        run: python -m pip install --upgrade pip && python -m pip install -r requirements.txt pytest
       - name: Compile and test
         working-directory: Python-GUI
         run: |
-          python -m py_compile main.py gui.py core.py training.py
+          python -m py_compile main.py gui.py core.py training.py smart_model.py train_smart_model.py
           python -m pytest -q
       - name: Build Windows executable
         if: runner.os == 'Windows'
         working-directory: Python-GUI
         shell: bash
-        run: python -m PyInstaller --noconfirm --clean --windowed --onefile --name ChimeraCryptoStudio --add-data 'sources.json;.' --add-data 'crypto_wallet_sources.json;.' --collect-all torch --collect-all coincurve main.py
+        run: python -m PyInstaller --noconfirm --clean --windowed --onefile --name ChimeraCryptoStudio --add-data 'sources.json;.' --add-data 'crypto_wallet_sources.json;.' --add-data 'data/training_corpus.txt;data' --add-data 'data/training_corpus_manifest.json;data' --collect-all torch --collect-all coincurve main.py
       - name: Build Linux/macOS executable
         if: runner.os != 'Windows'
         working-directory: Python-GUI
-        run: python -m PyInstaller --noconfirm --clean --windowed --onefile --name ChimeraCryptoStudio --add-data 'sources.json:.' --add-data 'crypto_wallet_sources.json:.' --collect-all torch --collect-all coincurve main.py
+        run: python -m PyInstaller --noconfirm --clean --windowed --onefile --name ChimeraCryptoStudio --add-data 'sources.json:.' --add-data 'crypto_wallet_sources.json:.' --add-data 'data/training_corpus.txt:data' --add-data 'data/training_corpus_manifest.json:data' --collect-all torch --collect-all coincurve main.py
       - name: Generate checksums
         working-directory: Python-GUI
         shell: bash
-        run: cd dist && sha256sum ChimeraCryptoStudio* > SHA256SUMS.txt
+        run: python -c "import hashlib,pathlib; p=pathlib.Path('dist'); fs=sorted(x for x in p.glob('ChimeraCryptoStudio*') if x.is_file()); (p/'SHA256SUMS.txt').write_text(''.join(hashlib.sha256(x.read_bytes()).hexdigest()+'  '+x.name+'\\n' for x in fs))"
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.artifact }}
           path: |
             Python-GUI/dist/ChimeraCryptoStudio*
             Python-GUI/dist/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 30
+  train-smart-model:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - name: Install training dependencies
+        working-directory: Python-GUI
+        run: python -m pip install --upgrade pip && python -m pip install -r requirements.txt
+      - name: Train Smart Model
+        working-directory: Python-GUI
+        run: python train_smart_model.py --epochs 2 --samples-per-class 160
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Chimera-Smart-Model-checkpoint
+          path: |
+            Python-GUI/models/chimera_smart_model.pt
+            Python-GUI/models/chimera_smart_model_report.json
+            Python-GUI/data/training_corpus_manifest.json
           if-no-files-found: error
           retention-days: 30
