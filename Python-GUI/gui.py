@@ -365,9 +365,11 @@ class App(tk.Tk):
   buttons=ttk.Frame(web);buttons.pack(anchor='w')
   ttk.Button(buttons,text='Search local knowledge',command=self._learn_local_search).pack(side='left',padx=(0,5))
   ttk.Button(buttons,text='Search Wikipedia and save source-linked summaries',command=self._learn_web).pack(side='left')
+  ttk.Button(web,text='Approve one saved source for model training...',command=self._approve_web_source).pack(anchor='w',pady=3)
   address=ttk.LabelFrame(f,text='Internet address / place lookup',padding=8);address.pack(fill='x',pady=5)
   self.learn_address=tk.Entry(address);self.learn_address.pack(fill='x',pady=3)
   ttk.Button(address,text='Find address / coordinates',command=self._learn_address_lookup).pack(anchor='w')
+  ttk.Button(f,text='Prepare CNN/GRU training corpus from reviewed learning',command=self._prepare_learned_corpus).pack(anchor='w',pady=4)
   self.learn_results=tk.Text(f,height=12,wrap='word');self.learn_results.pack(fill='both',expand=True,pady=5)
   self._refresh_learning_stats()
  def _refresh_learning_stats(self):
@@ -382,6 +384,23 @@ class App(tk.Tk):
    self.learn_results.insert('end','\\nLocal knowledge search\\n'+json.dumps(results,indent=2,ensure_ascii=False)+'\\n')
    self.status.set(f'Found {len(results)} local knowledge item(s)')
   except Exception as exc:messagebox.showerror('Local search failed',str(exc))
+ def _approve_web_source(self):
+  url=simpledialog.askstring('Approve source','Paste the exact HTTPS source URL displayed in the saved research results:',parent=self)
+  if not url:return
+  try:
+   if not self.learning_store.approve_web_knowledge(url.strip()):raise ValueError('That URL is not in the saved web knowledge database.')
+   self.learn_results.insert('end','\\nSource approved for future model training: '+url.strip()+'\\n')
+   self.status.set('Web source approved; it will be included in the next training corpus')
+  except Exception as exc:messagebox.showerror('Source approval failed',str(exc))
+ def _prepare_learned_corpus(self):
+  try:
+   destination=ROOT/'data'/'learned_training_corpus.txt'
+   report=self.learning_store.export_training_corpus(destination)
+   self.corpus_path=destination
+   self.corpus_label.configure(text=f'Learning corpus: {report["characters"]:,} characters / {report["records"]} records')
+   self.rnn_text.insert('end','\\nPrepared reviewed learning corpus\\n'+json.dumps(report,indent=2)+'\\n')
+   self.status.set('Reviewed learning corpus prepared; train the Smart Model to update its checkpoint')
+  except Exception as exc:messagebox.showerror('Corpus preparation failed',str(exc))
  def _learn_feedback(self):
   try:
    item=self.learning_store.add_feedback(self.learn_question.get(),self.learn_answer.get('1.0','end').strip())
