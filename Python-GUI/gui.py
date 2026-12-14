@@ -57,7 +57,7 @@ class App(tk.Tk):
   f=self.tabs['Repositories'];ttk.Label(f,text='Indexed GitHub repositories (snapshot 2026-12-05)').pack(anchor='w')
   self.repo_data=json.loads((RESOURCE/'sources.json').read_text())['repositories'];self.repo_tree=self._tree(f,('py','meta','visibility'),('Repository','Python files','Dependency files','Visibility'),(260,110,140,100))
   for r in self.repo_data:self.repo_tree.insert('','end',iid=r['name'],text=r['name'],values=(r.get('python_files',0),r.get('dependency_files',0),r.get('visibility','public')))
-  self._asset_button(f,'Open selected repository',self._open_repo,'network.png',anchor='w')
+  self._asset_button(f,'Open selected repository',self._open_repo,'library-network.png',anchor='w')
  def _open_repo(self):
   s=self.repo_tree.selection()
   if s:webbrowser.open('https://github.com/amerhwitat/'+s[0])
