@@ -33,6 +33,8 @@ def main() -> int:
     parser.add_argument("--repo", action="append", help="collect only this repository name; repeatable")
     parser.add_argument("--refresh", action="store_true",
                         help="delete prior collected output and working clones before starting")
+    parser.add_argument("--include-private", action="store_true",
+                        help="attempt private repositories using your local Git credentials")
     args = parser.parse_args()
 
     if sys.version_info < (3, 14):
@@ -65,6 +67,10 @@ def main() -> int:
     failures = 0
     for entry in repos:
         name = entry["name"]
+        if entry.get("visibility") == "private" and not args.include_private:
+            print(f"Skipping private repository {name}; pass --include-private when local Git credentials are configured.")
+            report["repositories"].append({"name": name, "status": "skipped-private", "files": 0})
+            continue
         url = f"https://github.com/amerhwitat/{name}.git"
         clone = WORK / name
         output = DEST / name

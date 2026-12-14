@@ -46,7 +46,7 @@ class CryptoWalletGUI(tk.Tk):
         x=self.selected()
         if not x:return
         local=ROOT/"collected"/x["repo"]/x["path"]
-        text=f'{x["name"]}\nRepository: amerhwitat/{x["repo"]}\nPath: {x["path"]}\n\n{x.get("description","")}\n\nGitHub: {x["url"]}\nLocal copy: {local}\n\nSafety: use only keys/wallets you own. Never enter seed phrases or private keys into this GUI.'
+        text=f'{x["name"]}\nRepository: amerhwitat/{x["repo"]}\nPath: {x["path"]}\nRisk/review: {x.get("risk","review")}\n\n{x.get("description","")}\n\nGitHub: {x["url"]}\nLocal copy: {local}\n\nSafety: use only keys/wallets you own. Never enter seed phrases or private keys into this GUI.'
         self.info.configure(state="normal");self.info.delete("1.0",tk.END);self.info.insert("1.0",text);self.info.configure(state="disabled")
         self.status.set("Local run is enabled only when the collector has copied the file.")
     def open_source(self):
@@ -58,6 +58,9 @@ class CryptoWalletGUI(tk.Tk):
         p=ROOT/"collected"/x["repo"]/x["path"]
         if not p.is_file():
             messagebox.showinfo("Not collected",f"Run collect_convert.py first. Expected file:\n{p}");return
+        if x.get("risk") == "restricted":
+            messagebox.showwarning("Execution blocked", "This source is classified as private-key or credential-recovery tooling. The launcher will not execute it.")
+            return
         if not messagebox.askyesno("Run source",f"Run this Python file?\n{p}\n\nReview it first; source code may perform network or filesystem actions."):return
         try: subprocess.Popen([sys.executable,str(p)],cwd=str(p.parent))
         except OSError as exc:messagebox.showerror("Launch failed",str(exc))

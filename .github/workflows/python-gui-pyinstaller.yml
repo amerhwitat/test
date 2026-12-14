@@ -1,0 +1,107 @@
+name: Python-GUI PyInstaller builds
+
+on:
+  push:
+    branches: [main, "feat/python-gui-program-hub-pyinstaller-20261214"]
+    paths:
+      - "Python-GUI/**"
+      - ".github/workflows/python-gui-pyinstaller.yml"
+  pull_request:
+    paths:
+      - "Python-GUI/**"
+      - ".github/workflows/python-gui-pyinstaller.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  collect-and-package:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            python: "3.14"
+            data_sep: ":"
+            artifact: python-gui-linux
+          - os: windows-latest
+            python: "3.14"
+            data_sep: ";"
+            artifact: python-gui-windows
+          - os: macos-latest
+            python: "3.14"
+            data_sep: ":"
+            artifact: python-gui-macos
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+          cache-dependency-path: Python-GUI/requirements-build.txt
+      - if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y python3-tk xvfb
+      - name: Install PyInstaller and screenshot support
+        run: python -m pip install --upgrade pip && python -m pip install -r Python-GUI/requirements-build.txt
+      - name: Collect Python sources from accessible public repositories
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p Python-GUI/collected
+          repos=(test general BizX BizXtreme PDFreaderPY bruteforce eth-key-check nlp ChimeraIIOS OctavianOS LinuxKoronos amerhwitat.github.io)
+          for repo in "${repos[@]}"; do
+            echo "Collecting $repo"
+            git clone --depth 1 "https://github.com/amerhwitat/$repo.git" "$RUNNER_TEMP/$repo"
+            mkdir -p "Python-GUI/collected/$repo"
+            (cd "$RUNNER_TEMP/$repo" && find . -type d \( -name .git -o -name .venv -o -name venv -o -name __pycache__ -o -name node_modules -o -name build -o -name dist \) -prune -o -type f -name '*.py' -print0) |
+              while IFS= read -r -d '' file; do
+                relative="${file#./}"
+                mkdir -p "Python-GUI/collected/$repo/$(dirname "$relative")"
+                cp "$RUNNER_TEMP/$repo/$relative" "Python-GUI/collected/$repo/$relative"
+              done
+          done
+          mkdir -p Python-GUI/collected/VanG
+          echo "VanG omitted from anonymous collection because it is private; local authenticated collection is supported by collect_convert.py."
+      - name: Scan standalone Python entry points
+        run: |
+          python Python-GUI/scan_entrypoints.py --root Python-GUI/collected --output Python-GUI/entrypoints.generated.json
+          python -m compileall -q Python-GUI/program_hub.py Python-GUI/scan_entrypoints.py Python-GUI/collect_convert.py Python-GUI/crypto_wallet_gui.py Python-GUI/main.py Python-GUI/tests
+          python -m unittest discover -s Python-GUI/tests -v
+      - name: Build GUI screenshot on Linux
+        if: runner.os == 'Linux'
+        run: |
+          mkdir -p artifacts
+          xvfb-run -a python Python-GUI/program_hub.py --screenshot artifacts/python-gui-workbench.png
+          test -s artifacts/python-gui-workbench.png
+      - name: Package collected source archive
+        run: |
+          python -c "import zipfile; from pathlib import Path; Path('artifacts').mkdir(exist_ok=True); z=zipfile.ZipFile('artifacts/collected-python-sources.zip','w',zipfile.ZIP_DEFLATED); [z.write(p,p.as_posix()) for p in Path('Python-GUI/collected').rglob('*.py')]; z.close()"
+      - name: Build standalone GUI executable with PyInstaller
+        shell: bash
+        run: |
+          sep="${{ matrix.data_sep }}"
+          pyinstaller --clean --noconfirm --onefile --windowed \
+            --name Python-GUI \
+            --add-data "Python-GUI/programs.json${sep}." \
+            --add-data "Python-GUI/entrypoints.generated.json${sep}." \
+            --add-data "Python-GUI/collected${sep}collected" \
+            Python-GUI/program_hub.py
+      - name: Verify executable exists
+        shell: bash
+        run: |
+          if [ "${{ runner.os }}" = "Windows" ]; then test -s dist/Python-GUI.exe; else test -s dist/Python-GUI; fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: |
+            dist/Python-GUI*
+            Python-GUI/entrypoints.generated.json
+            artifacts/collected-python-sources.zip
+            artifacts/python-gui-workbench.png
+          if-no-files-found: warn
+          retention-days: 90
