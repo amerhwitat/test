@@ -169,6 +169,27 @@ def lookup_address(query: str) -> list[dict[str, Any]]:
              "osm_id": x.get("osm_id"),
              "source_url": "https://www.openstreetmap.org/"} for x in rows[:5]]
 
+def search_local_knowledge(store: LearningStore, query: str, limit: int = 8) -> list[dict[str, Any]]:
+    """Retrieve relevant curated, user-corrected, and source-linked records by keyword overlap."""
+    query = _safe_text(query, 300)
+    terms = set(re.findall(r"[a-z0-9_]{2,}", query.casefold()))
+    data = store.snapshot()
+    candidates = []
+    for section, body_key in (("curated_knowledge", "content"),
+                              ("user_feedback", "correction"),
+                              ("web_knowledge", "summary")):
+        for item in data[section]:
+            body = str(item.get(body_key, ""))
+            title = str(item.get("topic", item.get("title", item.get("question", ""))))
+            haystack = (title + " " + body).casefold()
+            score = sum(1 for term in terms if term in haystack)
+            if score:
+                candidates.append({"title": title, "content": body,
+                                   "source": item.get("source_url", item.get("source", section)),
+                                   "review_status": item.get("review_status", "user_feedback" if section == "user_feedback" else "curated"),
+                                   "relevance": score})
+    return sorted(candidates, key=lambda x: (-x["relevance"], x["title"]))[:max(1, min(int(limit), 20))]
+
 def review_prediction_history(store: LearningStore) -> dict[str, Any]:
     """Summarize verified prediction outcomes; never changes a model without retraining."""
     reviews = store.snapshot()["prediction_reviews"]
