@@ -155,7 +155,7 @@ class App(tk.Tk):
    nonzero=[r for r in results if r.get('balance_sats',0)>0]
    def done():
     self.bulk_text.insert('end',f'\nBalance lookup complete: {len(results)} addresses; {len(nonzero)} with non-zero balances.\n')
-    for r in nonzero:self.bulk_text.insert('end',f"NON-ZERO: {r['address']} | {r['balance_sats']} sats | {r['balance_btc']:.8f} BTC\n")
+    for r in nonzero:self.bulk_text.insert('end',f"NON-ZERO: {r['address']} | {r['balance_btc']:.8f} BTC | confirmed={r.get('confirmed_sats')} sats | pending={r.get('unconfirmed_sats')} sats | txs={r.get('tx_count')} | type={r.get('address_type')}\n")
     self.status.set(f'Balance lookup complete — {len(nonzero)} non-zero addresses saved')
    self.after(0,done)
   except Exception as e:self.after(0,lambda:messagebox.showerror('Balance lookup failed',str(e)))
