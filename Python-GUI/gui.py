@@ -9,6 +9,7 @@ from core import audit_csv,derive_addresses
 from bulk_audit import audit_dataset, check_balances
 from training import train, prepare_corpus, sanitize_text
 from imported_tools import address_to_scriptpubkey, extract_public_keys_from_tx, HISTORICAL_PERIODS
+from io_workbench import inspect_dataset, train_behavior_model, predict_behavior, UnsafeDatasetError
 RESOURCE=Path(getattr(sys,'_MEIPASS',Path(__file__).resolve().parent))
 ROOT=Path.home()/'ChimeraPythonGUIData' if getattr(sys,'frozen',False) else Path(__file__).resolve().parent
 ROOT.mkdir(parents=True,exist_ok=True)
@@ -36,9 +37,9 @@ class App(tk.Tk):
   self._select_avatar()
   nb=ttk.Notebook(self);nb.pack(fill='both',expand=True,padx=14,pady=8)
   self.tabs={}
-  for name in ['Overview','Repositories','Crypto Sources','Collect Sources','CSV Audit','Address Derivation','Bulk Address Audit','Imported Utilities','Python Sources','Knowledge Base','Smart Model']:
+  for name in ['Overview','Repositories','Crypto Sources','Collect Sources','CSV Audit','Address Derivation','Bulk Address Audit','Imported Utilities','Python Sources','Knowledge Base','I/O Reverse Engineering','Smart Model']:
    f=ttk.Frame(nb,padding=14);nb.add(f,text=name);self.tabs[name]=f
-  self._add_toolbar(top,nb);self._overview();self._repos();self._sources();self._collector();self._audit();self._derive();self._bulk();self._imported_tools();self._source_catalog();self._knowledge_base();self._rnn()
+  self._add_toolbar(top,nb);self._overview();self._repos();self._sources();self._collector();self._audit();self._derive();self._bulk();self._imported_tools();self._source_catalog();self._knowledge_base();self._io_workbench();self._rnn()
   ttk.Label(self,textvariable=self.status,relief='sunken',anchor='w',padding=6).pack(fill='x',side='bottom')
  def _overview(self):
   f=self.tabs['Overview'];ttk.Label(f,text='One desktop application for the Python-GUI project',font=('Segoe UI',16,'bold')).pack(anchor='w')
@@ -295,6 +296,56 @@ class App(tk.Tk):
   if path.is_file(): view.insert('end',path.read_text(encoding='utf-8'))
   else: view.insert('end','Knowledge base file is missing from this installation.')
   view.configure(state='disabled')
+ def _io_workbench(self):
+  f=self.tabs['I/O Reverse Engineering'];self.io_dataset=None;self.io_model=None
+  ttk.Label(f,text='Safe black-box input/output workbench',font=('Segoe UI',14,'bold')).pack(anchor='w')
+  ttk.Label(f,text='Fit an interpretable decision-tree surrogate from examples in a non-secret CSV/TSV dataset, then predict outputs for new inputs. This approximates observed behavior; it does not recover source code or cryptographic secrets.',wraplength=940).pack(anchor='w',pady=(4,8))
+  ttk.Label(f,text='Safety filter: wallet/key/address datasets, public-key → private-key pairs, 256-bit secret-like values and training_predictions.txt are rejected.',wraplength=940).pack(anchor='w',pady=(0,10))
+  row=ttk.Frame(f);row.pack(fill='x',pady=4)
+  self.io_file_label=ttk.Label(row,text='No dataset selected');self.io_file_label.pack(side='left',fill='x',expand=True)
+  ttk.Button(row,text='Choose CSV/TSV…',command=self._io_choose).pack(side='right')
+  row2=ttk.Frame(f);row2.pack(fill='x',pady=5)
+  ttk.Label(row2,text='Output column').pack(side='left')
+  self.io_target=tk.StringVar()
+  self.io_target_combo=ttk.Combobox(row2,textvariable=self.io_target,state='readonly',width=28);self.io_target_combo.pack(side='left',padx=6)
+  ttk.Button(row2,text='Train behavior model',command=self._io_train).pack(side='left',padx=6)
+  self.io_report=tk.Text(f,height=9,wrap='word');self.io_report.pack(fill='x',pady=6)
+  ttk.Label(f,text='New input values (JSON object using the input column names)').pack(anchor='w')
+  self.io_input=tk.Text(f,height=5,wrap='word');self.io_input.pack(fill='x',pady=4)
+  self.io_input.insert('end','{"input_column": "example"}')
+  ttk.Button(f,text='Predict output',command=self._io_predict).pack(anchor='w',pady=4)
+  self.io_output=tk.Text(f,height=5,wrap='word');self.io_output.pack(fill='both',expand=True,pady=4)
+ def _io_choose(self):
+  p=filedialog.askopenfilename(title='Choose safe I/O examples',filetypes=[('CSV/TSV','*.csv *.tsv *.txt'),('All files','*.*')])
+  if not p:return
+  try:
+   info=inspect_dataset(p)
+   self.io_dataset=p;self.io_target_combo.configure(values=info['target_candidates'])
+   self.io_target.set(info['target_candidates'][-1])
+   self.io_file_label.configure(text=f"{info['file']} — {info['rows']:,} rows; {len(info['columns'])} columns")
+   self.io_report.insert('end',json.dumps(info,indent=2)+'\\n')
+  except Exception as e:
+   messagebox.showerror('Dataset rejected or invalid',str(e))
+ def _io_train(self):
+  if not self.io_dataset:
+   messagebox.showinfo('Choose a dataset','Select a safe CSV/TSV dataset first.');return
+  try:
+   self.io_model=train_behavior_model(self.io_dataset,self.io_target.get())
+   summary={k:v for k,v in self.io_model.items() if k not in ('estimator','vectorizer')}
+   self.io_report.insert('end','\\nTraining result\\n'+json.dumps(summary,indent=2)+'\\n')
+   self.status.set('I/O behavior model trained in memory')
+  except Exception as e:
+   messagebox.showerror('Training failed',str(e))
+ def _io_predict(self):
+  if not self.io_model:
+   messagebox.showinfo('Train first','Train a behavior model before predicting.');return
+  try:
+   values=json.loads(self.io_input.get('1.0','end').strip())
+   if not isinstance(values,dict):raise ValueError('Input must be a JSON object.')
+   result=predict_behavior(self.io_model,values)
+   self.io_output.delete('1.0','end');self.io_output.insert('end',json.dumps(result,indent=2))
+  except Exception as e:
+   messagebox.showerror('Prediction failed',str(e))
  def _rnn(self):
   f=self.tabs['Smart Model']
   self.corpus_path=RESOURCE/'data'/'training_corpus.txt'
