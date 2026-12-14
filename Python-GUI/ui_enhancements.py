@@ -10,6 +10,10 @@ PALETTES = {
  "Emerald": {"bg":"#10221e","panel":"#18352d","surface":"#21483c","fg":"#e0f2e9","muted":"#a7c4b5","accent":"#34d399","accent_fg":"#08251b","field":"#10221e","select":"#166534"},
  "Rose": {"bg":"#24151d","panel":"#38212d","surface":"#4a2a39","fg":"#fce7f3","muted":"#d6a9bd","accent":"#fb7185","accent_fg":"#2a1018","field":"#24151d","select":"#9f1239"},
  "Solarized": {"bg":"#002b36","panel":"#073642","surface":"#0b4654","fg":"#eee8d5","muted":"#93a1a1","accent":"#2aa198","accent_fg":"#002b36","field":"#002b36","select":"#586e75"},
+ "Ocean": {"bg":"#0b1b2b","panel":"#122b43","surface":"#1b3d5b","fg":"#e6f4ff","muted":"#9bb8ce","accent":"#38bdf8","accent_fg":"#062033","field":"#091827","select":"#075985"},
+ "Graphite": {"bg":"#202124","panel":"#292a2d","surface":"#383a3f","fg":"#f1f3f4","muted":"#bdc1c6","accent":"#fbbc04","accent_fg":"#202124","field":"#17181a","select":"#5f4b00"},
+ "Lavender": {"bg":"#1e1b2e","panel":"#2a2540","surface":"#393252","fg":"#f2edff","muted":"#c2b8df","accent":"#c4b5fd","accent_fg":"#211a38","field":"#171426","select":"#5b4b91"},
+ "High Contrast": {"bg":"#000000","panel":"#101010","surface":"#252525","fg":"#ffffff","muted":"#eeeeee","accent":"#00e5ff","accent_fg":"#000000","field":"#000000","select":"#005f73"},
 }
 def install(App, gui_module):
     original_ui=App._ui
@@ -37,6 +41,11 @@ def install(App, gui_module):
         style.configure("Treeview.Heading",background=palette["surface"],foreground=palette["fg"],font=("Segoe UI",9,"bold"),padding=7)
         style.map("Treeview",background=[("selected",palette["select"])],foreground=[("selected",palette["fg"])])
         style.configure("TProgressbar",background=palette["accent"],troughcolor=palette["surface"])
+        style.configure("TSeparator",background=palette["surface"])
+        style.configure("Vertical.TScrollbar",background=palette["surface"],troughcolor=palette["bg"],arrowcolor=palette["fg"])
+        style.configure("Horizontal.TScrollbar",background=palette["surface"],troughcolor=palette["bg"],arrowcolor=palette["fg"])
+        style.configure("Status.TLabel",background=palette["panel"],foreground=palette["muted"],padding=(9,5))
+        style.configure("Accent.TButton",background=palette["accent"],foreground=palette["accent_fg"],padding=(13,8),font=("Segoe UI",10,"bold"))
         self.configure(background=palette["bg"])
         def paint(widget):
             try:
