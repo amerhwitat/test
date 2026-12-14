@@ -4,4 +4,4 @@ coincurve>=20.0
 pyinstaller>=6.0
 pillow>=10.0
 pytest>=8.0
-scikit-learn>=1.4\n
+scikit-learn>=1.4
