@@ -1,6 +1,6 @@
 # Chimera Python-GUI — Unified Crypto & CNN/GRU Research Studio
 
-A Tkinter desktop application for cryptographic learning, Bitcoin public-data utilities, Python source inspection, and compact neural-model experiments.
+A Tkinter desktop application for cryptographic learning, multi-chain public wallet research, Python source inspection, and compact CNN/GRU neural-model experiments.
 
 ## Curriculum and knowledge base
 
@@ -70,3 +70,14 @@ lookup results. The UI exposes the database counts and provenance.
 - Internet responses are bounded, source-attributed reference data. Local search retrieves curated notes, user corrections, and collected summaries. The application does not execute downloaded content or self-modify its code.
 
 The bundled `training_predictions.txt` remains excluded: its documented target/input format contains private-key-like targets and elliptic-curve public keys. It must not be used to train a key-prediction system.
+
+
+## Multi-chain wallet explorer
+
+The **Wallet Explorer** tab supports read-only public address inspection for Bitcoin mainnet and the Ethereum, Optimism, BNB Smart Chain, Polygon, Arbitrum One, Base and Gnosis EVM networks. It displays native-coin balances, recent transactions, and (where the selected explorer exposes the endpoint) ERC-20 token balances and token-transfer history. Bitcoin lookups use mempool.space; EVM lookups use public Blockscout-compatible APIs. Providers can rate-limit requests, change endpoints, or return incomplete token metadata; results are not a substitute for an independently verified wallet balance.
+
+The payment composer creates a Bitcoin BIP-21 or EVM EIP-681 wallet handoff URI for native-coin transfers. It does **not** import seed phrases, hold keys, sign transactions, estimate/guarantee fees, or broadcast transactions. The user must open the request in a trusted wallet/hardware wallet, verify the chain, recipient, amount and fee, and approve/sign there. No transaction is sent by this application. Token transfers are not enabled in the composer. Never paste seed phrases or private keys into this application.
+
+### Model scope and honest capability statement
+
+The included CNN/GRU system is a locally trainable educational research model (character-level text prediction plus synthetic byte-pattern classification), not a general-purpose superintelligence or a production-grade autonomous agent. It can learn patterns from approved, sanitized technical corpora and report training metrics; it cannot reliably answer arbitrary questions, infer wallet secrets, recover private keys, or establish cryptographic security. The Learning Hub provides source-attributed retrieval and feedback storage, with human review before examples are admitted to training.
