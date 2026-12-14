@@ -14,6 +14,16 @@ from urllib.parse import quote, urlencode
 from urllib.request import Request, urlopen
 
 SCHEMA_VERSION = 1
+DEFAULT_KNOWLEDGE = [
+    {"topic": "Python standard library", "content": "Python's standard library includes pathlib for filesystem paths, json for structured data, urllib for HTTP requests, and unittest/pytest-compatible test patterns.", "source_url": "https://docs.python.org/3/library/", "source_type": "official documentation"},
+    {"topic": "Tkinter GUI", "content": "Tkinter is Python's standard interface to Tcl/Tk. Long-running network and training work should run outside the UI event loop, with results marshalled back to the UI thread.", "source_url": "https://docs.python.org/3/library/tkinter.html", "source_type": "official documentation"},
+    {"topic": "JSON persistence", "content": "JSON stores structured text data. Applications should validate schemas, write atomically through a temporary file, and preserve provenance and timestamps.", "source_url": "https://docs.python.org/3/library/json.html", "source_type": "official documentation"},
+    {"topic": "Supervised learning", "content": "Supervised learning fits a model from labeled examples. Keep training and held-out evaluation data separate; metrics only describe the evaluated dataset and distribution.", "source_url": "https://scikit-learn.org/stable/supervised_learning.html", "source_type": "official documentation"},
+    {"topic": "Decision trees", "content": "Decision trees can model classification and regression. Constrain depth and leaf sizes to reduce overfitting, and evaluate on held-out examples.", "source_url": "https://scikit-learn.org/stable/modules/tree.html", "source_type": "official documentation"},
+    {"topic": "PyTorch", "content": "PyTorch provides tensor operations, automatic differentiation, neural-network modules, and optimization tools for training models.", "source_url": "https://pytorch.org/docs/stable/index.html", "source_type": "official documentation"},
+    {"topic": "Wikipedia API", "content": "Wikipedia exposes a MediaWiki Action API and REST summary endpoints. Retrieved summaries should retain their page URLs and be checked against authoritative primary sources.", "source_url": "https://www.mediawiki.org/wiki/API:Main_page", "source_type": "official documentation"},
+    {"topic": "OpenStreetMap geocoding", "content": "Nominatim provides OpenStreetMap-based geocoding. Clients must follow its usage policy, identify themselves, limit request frequency, and attribute OpenStreetMap data.", "source_url": "https://operations.osmfoundation.org/policies/nominatim/", "source_type": "official service policy"},
+]
 _SECRET_PATTERNS = (
     re.compile(r"(?i)\b(?:password|passwd|api[_ -]?key|access[_ -]?token|secret[_ -]?key)\s*[:=]\s*\S+"),
     re.compile(r"(?i)\b(?:[5KL][1-9A-HJ-NP-Za-km-z]{50,51}|[13][1-9A-HJ-NP-Za-km-z]{25,34}|bc1[ac-hj-np-z02-9]{11,71})\b"),
@@ -39,6 +49,7 @@ class LearningStore:
         self.path.parent.mkdir(parents=True, exist_ok=True)
         if not self.path.exists():
             self._write({"schema_version": SCHEMA_VERSION, "updated_at": _now(),
+                         "curated_knowledge": DEFAULT_KNOWLEDGE.copy(),
                          "user_feedback": [], "web_knowledge": [], "prediction_reviews": [],
                          "address_queries": []})
 
@@ -49,7 +60,7 @@ class LearningStore:
             raise ValueError(f"Learning database is unreadable: {exc}") from exc
         if not isinstance(data, dict) or data.get("schema_version") != SCHEMA_VERSION:
             raise ValueError("Unsupported learning database schema.")
-        for key in ("user_feedback", "web_knowledge", "prediction_reviews", "address_queries"):
+        for key in ("curated_knowledge", "user_feedback", "web_knowledge", "prediction_reviews", "address_queries"):
             if not isinstance(data.get(key), list):
                 raise ValueError(f"Invalid learning database section: {key}")
         return data
