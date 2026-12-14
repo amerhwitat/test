@@ -14,6 +14,11 @@ PALETTES = {
  "Graphite": {"bg":"#202124","panel":"#292a2d","surface":"#383a3f","fg":"#f1f3f4","muted":"#bdc1c6","accent":"#fbbc04","accent_fg":"#202124","field":"#17181a","select":"#5f4b00"},
  "Lavender": {"bg":"#1e1b2e","panel":"#2a2540","surface":"#393252","fg":"#f2edff","muted":"#c2b8df","accent":"#c4b5fd","accent_fg":"#211a38","field":"#171426","select":"#5b4b91"},
  "High Contrast": {"bg":"#000000","panel":"#101010","surface":"#252525","fg":"#ffffff","muted":"#eeeeee","accent":"#00e5ff","accent_fg":"#000000","field":"#000000","select":"#005f73"},
+ "Nord": {"bg":"#2e3440","panel":"#3b4252","surface":"#434c5e","fg":"#eceff4","muted":"#d8dee9","accent":"#88c0d0","accent_fg":"#202a35","field":"#2e3440","select":"#4c657a"},
+ "Arctic": {"bg":"#edf3f8","panel":"#ffffff","surface":"#dce7f0","fg":"#1e293b","muted":"#64748b","accent":"#0e7490","accent_fg":"#ffffff","field":"#ffffff","select":"#bae6fd"},
+ "Forest": {"bg":"#14231d","panel":"#1d3329","surface":"#294638","fg":"#e8f5ec","muted":"#a9c5b3","accent":"#86c99a","accent_fg":"#102018","field":"#101d17","select":"#315c42"},
+ "Sunset": {"bg":"#251b2b","panel":"#38243c","surface":"#50314c","fg":"#fff1e8","muted":"#d9b7c9","accent":"#ff9e72","accent_fg":"#321b24","field":"#1c1422","select":"#814b62"},
+ "Monokai": {"bg":"#272822","panel":"#34352f","surface":"#414239","fg":"#f8f8f2","muted":"#cfcfc2","accent":"#a6e22e","accent_fg":"#202116","field":"#1e1f1a","select":"#56583f"},
 }
 def install(App, gui_module):
     original_ui=App._ui
@@ -116,12 +121,22 @@ def install(App, gui_module):
             self.bulk_lists_frame.pack(fill="x",before=self.bulk_text,pady=(5,8))
             columns=ttk.Frame(self.bulk_lists_frame);columns.pack(fill="x",expand=True)
             self.bulk_list_widgets={}
-            for title,key in (("Public addresses","addresses"),("Public keys","public_keys"),("Transaction IDs","transactions")):
+            private_summary = (["Private-key column detected — values redacted"]
+                               if report["private_key_column_detected"]
+                               else ["No private-key column detected"])
+            list_sources = (
+                ("Public addresses", "addresses", report["addresses"]),
+                ("Public keys", "public_keys", report["public_keys"]),
+                ("Transactions", "transactions", report["transactions"]),
+                ("Private-key fields", "private_keys", private_summary),
+            )
+            for title,key,values in list_sources:
                 pane=ttk.Frame(columns);pane.pack(side="left",fill="both",expand=True,padx=4)
-                ttk.Label(pane,text=f"{title} · {len(report[key])}",font=("Segoe UI",9,"bold")).pack(anchor="w")
+                count = int(report["private_key_column_detected"]) if key == "private_keys" else len(values)
+                ttk.Label(pane,text=f"{title} · {count}",font=("Segoe UI",9,"bold")).pack(anchor="w")
                 listing=tk.Listbox(pane,height=4,exportselection=False)
                 listing.pack(fill="both",expand=True)
-                for value in report[key]: listing.insert("end",value)
+                for value in values: listing.insert("end",value)
                 self.bulk_list_widgets[key]=listing
             self.bulk_text.delete("1.0","end")
             self.bulk_text.insert("end",f"SMART IMPORT · {report['file']}\n")
