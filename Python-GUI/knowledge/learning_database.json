@@ -49,6 +49,24 @@
       "content": "Nominatim provides OpenStreetMap-based geocoding. Clients must follow its usage policy, identify themselves, limit request frequency, and attribute OpenStreetMap data.",
       "source_url": "https://operations.osmfoundation.org/policies/nominatim/",
       "source_type": "official service policy"
+    },
+    {
+      "topic": "Causal Transformer language modeling",
+      "content": "A causal Transformer uses self-attention with an upper-triangular future-token mask so each position can attend only to itself and earlier positions. Next-character training shifts the target sequence by one token; the held-out evaluation must be separated by source or time to reduce leakage.",
+      "source_url": "https://pytorch.org/docs/stable/generated/torch.nn.TransformerEncoder.html",
+      "source_type": "official documentation"
+    },
+    {
+      "topic": "CNN-GRU hybrid sequence models",
+      "content": "A hybrid CNN-GRU classifier extracts local temporal features with convolution and summarizes sequence order with a recurrent hidden state. Parallel feature vectors can be concatenated and passed to a classifier; compare the hybrid against CNN-only and GRU-only baselines on the same held-out split.",
+      "source_url": "https://pytorch.org/docs/stable/nn.html",
+      "source_type": "official documentation"
+    },
+    {
+      "topic": "Ensemble model fusion",
+      "content": "A late-fusion ensemble combines independently trained model outputs. Averaging logits is a simple language-head fusion strategy; averaging normalized class probabilities preserves a probability distribution for classification. Evaluate calibration, ablations, per-class metrics and held-out generalization before treating a fused score as reliable.",
+      "source_url": "https://scikit-learn.org/stable/modules/ensemble.html",
+      "source_type": "official documentation"
     }
   ],
   "user_feedback": [],
