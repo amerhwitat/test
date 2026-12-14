@@ -52,3 +52,21 @@ The **I/O Reverse Engineering** tab fits an interpretable decision-tree surrogat
 The attached `python-btc.zip` contains `training_predictions.txt` records in the form `target_hex ; input_hex ; predicted_target_hex ; status`. Inspection shows that the first field contains private-key-like scalars and the second contains elliptic-curve public keys. That dataset is explicitly excluded from training and prediction. The workbench rejects that filename, sensitive key/public-key/target headers, public-key encodings and 256-bit hex values. It also rejects common wallet/key dataset names. Do not rename sensitive data to bypass these safeguards.
 
 Use non-secret examples such as sensor input → device state, formula input → expected numeric result, benign API request fields → response category, or software configuration → expected status. The workbench does not recover source code, cryptographic secrets, credentials or wallet access.
+
+
+## Persistent learning and public lookup
+
+The **Learning Hub** adds an opt-in local JSON knowledge store at
+`knowledge/learning_database.json` (under the user's application data directory
+for packaged builds). It records explicit user corrections, source-attributed
+Wikipedia summaries, verified input/output prediction outcomes, and address
+lookup results. The UI exposes the database counts and provenance.
+
+- User corrections are stored as feedback examples, not silently treated as verified facts.
+- Public research is fetched from Wikipedia's public API and stored with source URLs and retrieval timestamps; entries remain marked `unreviewed`.
+- Address/place lookup uses OpenStreetMap Nominatim. Each explicit lookup is recorded locally; queried locations may be sensitive.
+- Prediction self-review compares a prediction with an actual output supplied by the user and reports aggregate accuracy. It does not silently mutate model weights; use verified, non-sensitive examples in a new train/validation run.
+- Text resembling passwords, API tokens, private keys, wallet addresses, public-key dumps, or 256-bit hex material is rejected from the learning store.
+- Internet responses are bounded, source-attributed reference data. The application does not execute downloaded content or self-modify its code.
+
+The bundled `training_predictions.txt` remains excluded: its documented target/input format contains private-key-like targets and elliptic-curve public keys. It must not be used to train a key-prediction system.
