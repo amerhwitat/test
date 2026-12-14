@@ -325,7 +325,7 @@ class App(tk.Tk):
    self.io_dataset=p;self.io_target_combo.configure(values=info['target_candidates'])
    self.io_target.set(info['target_candidates'][-1])
    self.io_file_label.configure(text=f"{info['file']} — {info['rows']:,} rows; {len(info['columns'])} columns")
-   self.io_report.insert('end',json.dumps(info,indent=2)+'\\n')
+   self.io_report.insert('end',json.dumps(info,indent=2)+'\n')
   except Exception as e:
    messagebox.showerror('Dataset rejected or invalid',str(e))
  def _io_train(self):
@@ -334,7 +334,7 @@ class App(tk.Tk):
   try:
    self.io_model=train_behavior_model(self.io_dataset,self.io_target.get())
    summary={k:v for k,v in self.io_model.items() if k not in ('estimator','vectorizer')}
-   self.io_report.insert('end','\\nTraining result\\n'+json.dumps(summary,indent=2)+'\\n')
+   self.io_report.insert('end','\nTraining result\n'+json.dumps(summary,indent=2)+'\n')
    self.status.set('I/O behavior model trained in memory')
   except Exception as e:
    messagebox.showerror('Training failed',str(e))
@@ -375,13 +375,13 @@ class App(tk.Tk):
  def _refresh_learning_stats(self):
   data=self.learning_store.snapshot()
   summary={'curated_knowledge':len(data['curated_knowledge']),'user_corrections':len(data['user_feedback']),'web_sources':len(data['web_knowledge']),'verified_prediction_reviews':len(data['prediction_reviews']),'address_lookups':len(data['address_queries']),'database':str(self.learning_store.path)}
-  self.learn_results.insert('end','\\nLocal learning database\\n'+json.dumps(summary,indent=2)+'\\n')
+  self.learn_results.insert('end','\nLocal learning database\n'+json.dumps(summary,indent=2)+'\n')
  def _learn_local_search(self):
   query=self.learn_search.get().strip()
   if not query:return
   try:
    results=search_local_knowledge(self.learning_store,query)
-   self.learn_results.insert('end','\\nLocal knowledge search\\n'+json.dumps(results,indent=2,ensure_ascii=False)+'\\n')
+   self.learn_results.insert('end','\nLocal knowledge search\n'+json.dumps(results,indent=2,ensure_ascii=False)+'\n')
    self.status.set(f'Found {len(results)} local knowledge item(s)')
   except Exception as exc:messagebox.showerror('Local search failed',str(exc))
  def _approve_web_source(self):
@@ -389,7 +389,7 @@ class App(tk.Tk):
   if not url:return
   try:
    if not self.learning_store.approve_web_knowledge(url.strip()):raise ValueError('That URL is not in the saved web knowledge database.')
-   self.learn_results.insert('end','\\nSource approved for future model training: '+url.strip()+'\\n')
+   self.learn_results.insert('end','\nSource approved for future model training: '+url.strip()+'\n')
    self.status.set('Web source approved; it will be included in the next training corpus')
   except Exception as exc:messagebox.showerror('Source approval failed',str(exc))
  def _prepare_learned_corpus(self):
@@ -398,13 +398,13 @@ class App(tk.Tk):
    report=self.learning_store.export_training_corpus(destination)
    self.corpus_path=destination
    self.corpus_label.configure(text=f'Learning corpus: {report["characters"]:,} characters / {report["records"]} records')
-   self.rnn_text.insert('end','\\nPrepared reviewed learning corpus\\n'+json.dumps(report,indent=2)+'\\n')
+   self.rnn_text.insert('end','\nPrepared reviewed learning corpus\n'+json.dumps(report,indent=2)+'\n')
    self.status.set('Reviewed learning corpus prepared; train the Smart Model to update its checkpoint')
   except Exception as exc:messagebox.showerror('Corpus preparation failed',str(exc))
  def _learn_feedback(self):
   try:
    item=self.learning_store.add_feedback(self.learn_question.get(),self.learn_answer.get('1.0','end').strip())
-   self.learn_results.insert('end','\\nSaved user correction\\n'+json.dumps(item,indent=2)+'\\n')
+   self.learn_results.insert('end','\nSaved user correction\n'+json.dumps(item,indent=2)+'\n')
    self.learn_question.delete(0,'end');self.learn_answer.delete('1.0','end');self.status.set('User correction saved to local learning database')
   except Exception as exc:messagebox.showerror('Learning entry rejected',str(exc))
  def _learn_web(self):
@@ -417,7 +417,7 @@ class App(tk.Tk):
    results=search_public_knowledge(query)
    saved=[self.learning_store.add_web_knowledge(x['title'],x['summary'],x['url']) for x in results]
    def done():
-    self.learn_results.insert('end','\\nInternet research saved (unreviewed; verify before relying on it)\\n'+json.dumps(saved,indent=2,ensure_ascii=False)+'\\n')
+    self.learn_results.insert('end','\nInternet research saved (unreviewed; verify before relying on it)\n'+json.dumps(saved,indent=2,ensure_ascii=False)+'\n')
     self.status.set(f'Saved {len(saved)} source-linked public summaries')
    self.after(0,done)
   except Exception as exc:self.after(0,lambda:messagebox.showerror('Internet search failed',str(exc)))
@@ -431,7 +431,7 @@ class App(tk.Tk):
    results=lookup_address(query)
    self.learning_store.add_address_query(query,results)
    def done():
-    self.learn_results.insert('end','\\nAddress lookup results (OpenStreetMap)\\n'+json.dumps(results,indent=2,ensure_ascii=False)+'\\n')
+    self.learn_results.insert('end','\nAddress lookup results (OpenStreetMap)\n'+json.dumps(results,indent=2,ensure_ascii=False)+'\n')
     self.status.set(f'Address lookup complete: {len(results)} result(s) saved locally')
    self.after(0,done)
   except Exception as exc:self.after(0,lambda:messagebox.showerror('Address lookup failed',str(exc)))
@@ -443,7 +443,7 @@ class App(tk.Tk):
   try:
    item=self.learning_store.add_prediction_review(self.io_last_inputs,self.io_last_prediction,actual)
    stats=review_prediction_history(self.learning_store)
-   self.learn_results.insert('end','\\nVerified prediction outcome recorded\\n'+json.dumps(item,indent=2)+'\\nAggregate review: '+json.dumps(stats)+'\\n')
+   self.learn_results.insert('end','\nVerified prediction outcome recorded\n'+json.dumps(item,indent=2)+'\nAggregate review: '+json.dumps(stats)+'\n')
    self.status.set('Verified outcome saved; use reviewed safe examples for retraining')
   except Exception as exc:messagebox.showerror('Prediction review rejected',str(exc))
  def _rnn(self):
