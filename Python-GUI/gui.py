@@ -17,16 +17,32 @@ class App(tk.Tk):
   super().__init__();self.title('Chimera Python-GUI | Crypto Research Studio');self.geometry('1120x800');self.minsize(900,650);self.icon_cache={};self._set_app_icon()
   self.status=tk.StringVar(value='Ready — local processing');self.key=tk.StringVar();self.csv=tk.StringVar();self._ui()
  def _ui(self):
-  top=ttk.Frame(self,padding=14);top.pack(fill='x');ttk.Label(top,text='CHIMERA PYTHON-GUI',font=('Segoe UI',18,'bold')).pack(anchor='w');ttk.Label(top,text='Unified repository tools · cryptographic test-vector audit · synthetic GRU research').pack(anchor='w')
+  top=ttk.Frame(self,padding=14);top.pack(fill='x')
+  header=ttk.Frame(top);header.pack(fill='x')
+  icon=RESOURCE/'assets'/'icons'/'chimera.png'
+  try:
+   self.brand_icon=tk.PhotoImage(file=str(icon));self.iconphoto(True,self.brand_icon);ttk.Label(header,image=self.brand_icon).pack(side='left',padx=(0,10))
+  except Exception:pass
+  brand=ttk.Frame(header);brand.pack(side='left',fill='x',expand=True)
+  ttk.Label(brand,text='CHIMERA PYTHON-GUI',font=('Segoe UI',18,'bold')).pack(anchor='w')
+  ttk.Label(brand,text='Unified crypto · CNN/RNN research · Python source integration').pack(anchor='w')
+  profile=ttk.Frame(header);profile.pack(side='right')
+  self.avatar_var=tk.StringVar(value='Researcher');self.avatar_images={}
+  for key in ('researcher','crypto','neural','systems'):
+   try:self.avatar_images[key.title()]=tk.PhotoImage(file=str(RESOURCE/'assets'/'avatars'/f'avatar-{key}.png'))
+   except Exception:pass
+  self.avatar_display=ttk.Label(profile);self.avatar_display.pack(side='left',padx=5)
+  combo=ttk.Combobox(profile,textvariable=self.avatar_var,values=list(self.avatar_images),state='readonly',width=12);combo.pack(side='left');combo.bind('<<ComboboxSelected>>',self._select_avatar)
+  self._select_avatar()
   nb=ttk.Notebook(self);nb.pack(fill='both',expand=True,padx=14,pady=8)
   self.tabs={}
-  for name in ['Overview','Repositories','Crypto Sources','Collect Sources','CSV Audit','Address Derivation','Bulk Address Audit','Imported Utilities','Knowledge Base','Smart Model']:
+  for name in ['Overview','Repositories','Crypto Sources','Collect Sources','CSV Audit','Address Derivation','Bulk Address Audit','Imported Utilities','Python Sources','Knowledge Base','Smart Model']:
    f=ttk.Frame(nb,padding=14);nb.add(f,text=name);self.tabs[name]=f
-  self._add_toolbar(top,nb);self._overview();self._repos();self._sources();self._collector();self._audit();self._derive();self._bulk();self._imported_tools();self._knowledge_base();self._rnn()
+  self._add_toolbar(top,nb);self._overview();self._repos();self._sources();self._collector();self._audit();self._derive();self._bulk();self._imported_tools();self._source_catalog();self._knowledge_base();self._rnn()
   ttk.Label(self,textvariable=self.status,relief='sunken',anchor='w',padding=6).pack(fill='x',side='bottom')
  def _overview(self):
   f=self.tabs['Overview'];ttk.Label(f,text='One desktop application for the Python-GUI project',font=('Segoe UI',16,'bold')).pack(anchor='w')
-  for h,d in [('Repository catalog','Browse the indexed amerhwitat repositories and open GitHub pages.'),('Source collection','Clone/update repositories locally and copy Python/dependency files.'),('Crypto research','Verify supplied test-vector CSV files and derive Bitcoin addresses.'),('RNN research','Train a compact two-layer GRU and synthetic-only weak-generator detector.'),('Knowledge base','Browse curated Python, ML, cryptography, blockchain-auditing and secure-software notes used in model training.')]:
+  for h,d in [('Repository catalog','Browse the indexed amerhwitat repositories and open GitHub pages.'),('Source collection','Clone/update repositories locally and copy Python/dependency files.'),('Crypto research','Verify supplied test-vector CSV files and derive Bitcoin addresses.'),('CNN + RNN research','Train character-level CNN and GRU language models plus synthetic CNN/GRU sequence classifiers.'),('Knowledge base','Study cryptography, Bitcoin, CNN, RNN/LSTM/GRU, Transformers, ML, Python, OS, networking, databases and cybersecurity.')]:
    box=ttk.LabelFrame(f,text=h,padding=12);box.pack(fill='x',pady=7);ttk.Label(box,text=d,wraplength=900).pack(anchor='w')
   ttk.Label(f,text='Security: use disposable test vectors only. Never import keys controlling funds. No wallet discovery, unknown-key guessing, or key recovery is implemented.',wraplength=900).pack(anchor='w',pady=12)
  def _tree(self,parent,cols,headings,widths):
@@ -143,12 +159,14 @@ class App(tk.Tk):
 
  def _set_app_icon(self):
   try:
-   image=tk.PhotoImage(file=str(RESOURCE/'assets'/'icons'/'app.png'))
+   from tools.generate_assets import main as generate_assets
+   if not (RESOURCE/'assets'/'icons'/'chimera.png').is_file():generate_assets()
+   image=tk.PhotoImage(file=str(RESOURCE/'assets'/'icons'/'chimera.png'))
    self.iconphoto(True,image);self.icon_cache['app']=image
   except Exception:pass
  def _add_toolbar(self,parent,notebook):
   bar=ttk.Frame(parent);bar.pack(fill='x',pady=(8,0))
-  items=[('Collect Sources','Collect','terminal.png'),('CSV Audit','Audit','security.png'),('Imported Utilities','Address tools','code.png'),('Smart Model','Smart Model','science.png'),('Knowledge Base','Knowledge','')]
+  items=[('Collect Sources','Collect','terminal.png'),('CSV Audit','Audit','security.png'),('Imported Utilities','Address tools','code.png'),('Smart Model','Smart Model','science.png'),('Python Sources','Source Catalog',''),('Knowledge Base','Knowledge','')]
   for tab,label,asset in items:
    try:
     img=tk.PhotoImage(file=str(RESOURCE/'assets'/'icons'/asset)).subsample(2,2);self.icon_cache[tab]=img
@@ -196,10 +214,45 @@ class App(tk.Tk):
   path=filedialog.asksaveasfilename(defaultextension='.txt',filetypes=[('Text','*.txt'),('JSON','*.json')])
   if path:Path(path).write_text(data+'\n',encoding='utf-8');self.status.set('Imported utility output exported')
 
+ def _select_avatar(self,event=None):
+  image=self.avatar_images.get(self.avatar_var.get())
+  if image:
+   self.avatar_display.configure(image=image);self.avatar_display.image=image
+ def _source_catalog(self):
+  f=self.tabs['Python Sources']
+  ttk.Label(f,text='Imported Python and text source catalog',font=('Segoe UI',14,'bold')).pack(anchor='w')
+  ttk.Label(f,text='Browse and export attached legacy Python and TXT files. Sensitive address/key/prediction TXT content is sanitized. Legacy scripts are never executed by this GUI.',wraplength=950).pack(anchor='w',pady=(4,8))
+  body=ttk.Panedwindow(f,orient='horizontal');body.pack(fill='both',expand=True)
+  left=ttk.Frame(body);right=ttk.Frame(body);body.add(left,weight=1);body.add(right,weight=3)
+  self.source_catalog=ttk.Treeview(left,columns=('kind','archive'),show='tree headings')
+  self.source_catalog.heading('#0',text='File');self.source_catalog.heading('kind',text='Type');self.source_catalog.heading('archive',text='Archive')
+  self.source_catalog.column('#0',width=200);self.source_catalog.column('kind',width=55);self.source_catalog.column('archive',width=130);self.source_catalog.pack(fill='both',expand=True)
+  self.catalog_paths={};source_root=RESOURCE/'legacy_sources'
+  if source_root.exists():
+   for p in sorted(x for x in source_root.rglob('*') if x.is_file() and x.suffix.lower() in {'.py','.txt'}):
+    iid=str(len(self.catalog_paths));self.catalog_paths[iid]=p;rel=p.relative_to(source_root)
+    self.source_catalog.insert('','end',iid=iid,text=p.name,values=(p.suffix[1:].upper(),rel.parts[0] if rel.parts else 'archive'))
+  self.source_view=tk.Text(right,wrap='none');self.source_view.pack(fill='both',expand=True)
+  row=ttk.Frame(f);row.pack(fill='x',pady=5)
+  ttk.Button(row,text='View selected',command=self._view_legacy).pack(side='left')
+  ttk.Button(row,text='Export selected…',command=self._export_legacy).pack(side='left',padx=6)
+  ttk.Label(f,text=f'{len(self.catalog_paths)} source files available. The full integrated source ZIP preserves all supplied legacy scripts and sanitized TXT files.',wraplength=950).pack(anchor='w')
+ def _selected_legacy(self):
+  sel=self.source_catalog.selection()
+  return self.catalog_paths.get(sel[0]) if sel else None
+ def _view_legacy(self):
+  p=self._selected_legacy()
+  if not p:messagebox.showinfo('Select source','Choose a file first.');return
+  self.source_view.delete('1.0','end');self.source_view.insert('end',p.read_text(encoding='utf-8',errors='replace'))
+ def _export_legacy(self):
+  p=self._selected_legacy()
+  if not p:messagebox.showinfo('Select source','Choose a file first.');return
+  dest=filedialog.asksaveasfilename(defaultextension=p.suffix,initialfile=p.name,filetypes=[('Source file',f'*{p.suffix}'),('All files','*.*')])
+  if dest:shutil.copy2(p,dest);self.status.set('Source file exported')
  def _knowledge_base(self):
   f=self.tabs['Knowledge Base']
   ttk.Label(f,text='Curated technical knowledge',font=('Segoe UI',14,'bold')).pack(anchor='w')
-  ttk.Label(f,text='Assistant-authored reference notes included in the Smart Model training corpus. These are readable application notes, not ChatGPT model weights or a proprietary training-data export.',wraplength=950).pack(anchor='w',pady=(4,8))
+  ttk.Label(f,text='Assistant-authored reference notes covering cryptography, Bitcoin/blockchain, CNN, RNN/LSTM/GRU, Transformers, ML evaluation, Python, OS, networking, databases, cybersecurity and GUI engineering. These are readable notes, not ChatGPT weights.',wraplength=950).pack(anchor='w',pady=(4,8))
   path=RESOURCE/'knowledge_base'/'CHIMERA_MODEL_KNOWLEDGE.md'
   if not path.is_file(): path=ROOT/'knowledge_base'/'CHIMERA_MODEL_KNOWLEDGE.md'
   view=tk.Text(f,wrap='word');view.pack(fill='both',expand=True)
@@ -210,13 +263,13 @@ class App(tk.Tk):
   f=self.tabs['Smart Model']
   self.corpus_path=RESOURCE/'data'/'training_corpus.txt'
   if not self.corpus_path.is_file(): self.corpus_path=ROOT/'data'/'training_corpus.txt'
-  ttk.Label(f,text='2-layer character-GRU language model + 2-layer synthetic weak-RNG detector + REINFORCE reward policy.',wraplength=900).pack(anchor='w')
-  ttk.Label(f,text='Only sanitized research text and synthetic controls are trained. Key-like strings, address lists and candidate-key predictions are excluded.',wraplength=900).pack(anchor='w',pady=6)
+  ttk.Label(f,text='Character-level GRU and causal 1D CNN language models, plus GRU and CNN classifiers trained on controlled synthetic sequence patterns.',wraplength=900).pack(anchor='w')
+  ttk.Label(f,text='Text models train on curated technical notes; sequence classifiers train on synthetic controls only. Sensitive key/address/prediction datasets are excluded.',wraplength=900).pack(anchor='w',pady=6)
   row=ttk.Frame(f);row.pack(fill='x',pady=6)
   self.corpus_label=ttk.Label(row,text=f'Corpus: {self.corpus_path.name}');self.corpus_label.pack(side='left',fill='x',expand=True)
   ttk.Button(row,text='Import ZIP corpus...',command=self._import_corpus).pack(side='right')
   controls=ttk.Frame(f);controls.pack(anchor='w',pady=6)
-  self.epochs=tk.IntVar(value=10)
+  self.epochs=tk.IntVar(value=5)
   ttk.Label(controls,text='Epochs').pack(side='left')
   ttk.Spinbox(controls,from_=1,to=20,textvariable=self.epochs,width=5).pack(side='left',padx=6)
   ttk.Button(controls,text='Train Smart Model',command=self._start_train).pack(side='left')
@@ -239,7 +292,7 @@ class App(tk.Tk):
    messagebox.showerror('Corpus missing','Import a ZIP corpus before training.');return
   epochs=max(1,min(10,int(self.epochs.get())))
   threading.Thread(target=self._train,args=(epochs,),daemon=True).start()
-  self.status.set('Training language model and reward policy...')
+  self.status.set('Training CNN and GRU models...')
  def _train(self,epochs):
   try:
    def cb(i,n,l):self.after(0,lambda:self._progress(i,n,l))
