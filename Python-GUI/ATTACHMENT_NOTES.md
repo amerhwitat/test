@@ -1,9 +1,7 @@
 # Attachment integration notes
 
-Latest attachment: `python-btc.zip` (31 entries: 22 Python scripts and 9 TXT files).
+The historical attachment manifest identifies `python-btc.zip` as 31 entries: 22 Python scripts and 9 TXT files. The original ZIP bytes and source contents are not available in the current conversation or Library and are not present in the repository checkout. The manifest therefore records filenames only; it is not a substitute for the source archive.
 
-The complete integrated package includes the 22 scripts under the legacy source catalog for view/export only. The 9 TXT files retain their names but are represented by sanitized redaction summaries because they contain public address lists, public-key dumps, key-like hex values, and candidate/prediction records. These datasets are not generative model targets and are not redistributed raw.
+The GUI supports Python Sources → Import ZIP. Imported Python scripts are view/export-only and are never executed. TXT files are sanitized before local storage; private-key-like hex, WIF-like strings, address dumps, and candidate/prediction records are excluded from training and redistribution. To include the actual 22 scripts in the packaged source catalog, the original ZIP must be re-uploaded.
 
-The application now has a Python Sources tab with a safe ZIP import option. Imported .py files are never executed. Imported TXT files are redacted before local storage. The app includes a curated technical knowledge base and trains character-level CNN/GRU text models plus synthetic-only CNN/GRU sequence classifiers.
-
-A native Windows executable is produced by `build_all.py` on a Windows GitHub Actions runner. A queued/running workflow is not a completed executable build; download links should be shared only after the workflow succeeds and uploads its artifact.
+A repository-wide scan on 2026-12-15 indexed 1,353 Python files across 17 repositories and flagged 81 path-based entrypoint candidates. Candidate flags require manual review; they do not indicate a program is integrated or safe to execute.
