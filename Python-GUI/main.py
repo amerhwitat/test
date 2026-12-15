@@ -9,6 +9,7 @@ except Exception:
 import importlib
 import json
 import os
+import sys
 from pathlib import Path
 os.environ["CHIMERA_GUI_APP_ICON"] = str(
     Path(__file__).resolve().parent / "assets" / "icons" / "chimera.png"
