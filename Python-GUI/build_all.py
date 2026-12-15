@@ -9,7 +9,7 @@ def main():
  if target=="windows" and os.name!="nt":p.error("Build Windows executables on a native Windows runner.")
  if target=="macos" and sys.platform!="darwin":p.error("Build macOS apps on a native macOS runner.")
  run([sys.executable,"tools/generate_assets.py"])
- active=["main.py","gui.py","core.py","bulk_audit.py","imported_tools.py","training.py","smart_model.py","train_smart_model.py","io_workbench.py","learning_hub.py","wallet_explorer.py","wallet_dataset.py","wallet_source_audit.py","wallet_recovery.py","ui_enhancements.py","build_all.py","tools/generate_assets.py"]
+ active=["main.py","gui.py","core.py","bulk_audit.py","imported_tools.py","training.py","smart_model.py","train_smart_model.py","io_workbench.py","learning_hub.py","wallet_explorer.py","wallet_dataset.py","wallet_source_audit.py","wallet_recovery.py","ui_enhancements.py","tools/repo_python_inventory.py","build_all.py","tools/generate_assets.py"]
  run([sys.executable,"-m","py_compile",*active])
  if not a.skip_tests:run([sys.executable,"-m","pytest","-q","tests"])
  if a.train:run([sys.executable,"train_smart_model.py","--epochs",str(a.epochs),"--samples-per-class",str(a.samples_per_class)])
