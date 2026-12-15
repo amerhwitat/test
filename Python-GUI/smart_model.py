@@ -154,7 +154,8 @@ def train(progress=None,epochs=5,samples=1024,corpus_path=None):
     outputs["risk_probabilities"]=fused
    return outputs
  model=Bundle()
- report={"model":"Chimera CNN + GRU + Transformer Technical Research Ensemble","architecture_version":4,\n "ensemble":{"strategy":"late probability/logit averaging","language":"mean of causal CNN, GRU and causal Transformer logits","sequence_risk":"mean of CNN, GRU and parallel CNN-GRU class probabilities","joint_checkpoint":true},
+ report={"model":"Chimera CNN + GRU + Transformer Technical Research Ensemble","architecture_version":4,
+ "ensemble":{"strategy":"late probability/logit averaging","language":"mean of causal CNN, GRU and causal Transformer logits","sequence_risk":"mean of CNN, GRU and parallel CNN-GRU class probabilities","joint_checkpoint":True},
  "components":["2-layer character GRU language model","causal 1D CNN language model","2-layer causal Transformer language model","2-layer GRU synthetic sequence classifier","1D CNN synthetic sequence classifier","parallel CNN-GRU synthetic sequence classifier"],
  "language_models":{"training_characters":len(text),"vocabulary_size":len(vocab),"sequence_length":seq,"epochs":total_epochs,"gru_losses":gru_lm_losses,"cnn_losses":cnn_lm_losses,"transformer_losses":transformer_lm_losses},
  "synthetic_sequence_classifiers":{"input_bits":256,"layout":"32 time steps x 8 bits per byte","gru":gru_metrics,"cnn":cnn_metrics,"hybrid_cnn_gru":hybrid_metrics},

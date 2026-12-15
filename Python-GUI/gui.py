@@ -12,6 +12,7 @@ from imported_tools import address_to_scriptpubkey, extract_public_keys_from_tx,
 from io_workbench import inspect_dataset, train_behavior_model, predict_behavior, UnsafeDatasetError
 from learning_hub import LearningStore, search_public_knowledge, lookup_address, review_prediction_history, search_local_knowledge
 from wallet_explorer import CHAINS, inspect_address, build_payment_request
+from wallet_source_audit import audit_path
 RESOURCE=Path(getattr(sys,'_MEIPASS',Path(__file__).resolve().parent))
 ROOT=Path.home()/'ChimeraPythonGUIData' if getattr(sys,'frozen',False) else Path(__file__).resolve().parent
 ROOT.mkdir(parents=True,exist_ok=True)
@@ -39,9 +40,9 @@ class App(tk.Tk):
   self._select_avatar()
   nb=ttk.Notebook(self);nb.pack(fill='both',expand=True,padx=14,pady=8)
   self.tabs={}
-  for name in ['Overview','Repositories','Crypto Sources','Collect Sources','CSV Audit','Address Derivation','Bulk Address Audit','Imported Utilities','Python Sources','Knowledge Base','I/O Reverse Engineering','Learning Hub','Smart Model','Wallet Explorer']:
+  for name in ['Overview','Repositories','Crypto Sources','Collect Sources','CSV Audit','Address Derivation','Bulk Address Audit','Imported Utilities','Python Sources','Knowledge Base','I/O Reverse Engineering','Learning Hub','Smart Model','Wallet Explorer','Source Security Audit']:
    f=ttk.Frame(nb,padding=14);nb.add(f,text=name);self.tabs[name]=f
-  self._add_toolbar(top,nb);self._overview();self._repos();self._sources();self._collector();self._audit();self._derive();self._bulk();self._imported_tools();self._source_catalog();self._knowledge_base();self._io_workbench();self._learning_hub();self._rnn();self._wallet_explorer();self._decorate_buttons(self)
+  self._add_toolbar(top,nb);self._overview();self._repos();self._sources();self._collector();self._audit();self._derive();self._bulk();self._imported_tools();self._source_catalog();self._knowledge_base();self._io_workbench();self._learning_hub();self._rnn();self._wallet_explorer();self._source_security_audit();self._decorate_buttons(self)
   ttk.Label(self,textvariable=self.status,relief='sunken',anchor='w',padding=6).pack(fill='x',side='bottom')
  def _overview(self):
   f=self.tabs['Overview'];ttk.Label(f,text='One desktop application for the Python-GUI project',font=('Segoe UI',16,'bold')).pack(anchor='w')
@@ -576,7 +577,7 @@ class App(tk.Tk):
     result=inspect_address(network,address)
     def done():
      self.wallet_results.delete('1.0','end')
-     self.wallet_results.insert('end',json.dumps(result,indent=2,ensure_ascii=False)+'\\n')
+     self.wallet_results.insert('end',json.dumps(result,indent=2,ensure_ascii=False)+'\n')
      self.status.set(f'{network} address lookup complete — read-only')
     self.after(0,done)
    except Exception as exc:
@@ -605,5 +606,30 @@ class App(tk.Tk):
   if not uri:
    messagebox.showinfo('No payment request','Build a payment request first.');return
   self.clipboard_clear();self.clipboard_append(uri);self.status.set('Payment URI copied')
+
+
+ def _source_security_audit(self):
+  f=self.tabs['Source Security Audit']
+  ttk.Label(f,text='DEFENSIVE PYTHON SOURCE AUDIT',font=('Segoe UI',15,'bold')).pack(anchor='w')
+  ttk.Label(f,text='Inspect Python source for suspicious patterns such as private-key-like variables derived from public addresses/transaction identifiers, or secret-like values sent to network/logging calls. This is static analysis only: code is parsed, never executed; no wallet keys are generated or accessed.',wraplength=940).pack(anchor='w',pady=6)
+  row=ttk.Frame(f);row.pack(fill='x',pady=8)
+  ttk.Button(row,text='Scan Python file…',command=self._source_audit_file).pack(side='left',padx=(0,6))
+  ttk.Button(row,text='Scan folder…',command=self._source_audit_folder).pack(side='left')
+  self.source_audit_text=tk.Text(f,height=22,wrap='word');self.source_audit_text.pack(fill='both',expand=True)
+  ttk.Label(f,text='Findings are heuristic review prompts, not proof of malicious behavior. Dynamic code and native extensions may not be detected.',wraplength=940).pack(anchor='w',pady=5)
+ def _source_audit_file(self):
+  path=filedialog.askopenfilename(filetypes=[('Python source','*.py'),('All files','*.*')])
+  if path:self._run_source_audit(path)
+ def _source_audit_folder(self):
+  path=filedialog.askdirectory()
+  if path:self._run_source_audit(path)
+ def _run_source_audit(self,path):
+  try:
+   report=audit_path(path)
+   self.source_audit_text.delete('1.0','end')
+   self.source_audit_text.insert('end',json.dumps(report,indent=2,ensure_ascii=False)+'\\n')
+   self.status.set(f"Source audit complete — {report['files_scanned']} files, {report['finding_count']} findings")
+  except Exception as exc:
+   messagebox.showerror('Source audit failed',str(exc))
 
 def main():App().mainloop()
