@@ -1,4 +1,4 @@
-# Chimera Python-GUI — Unified Crypto & CNN/GRU Research Studio
+# Chimera Python-GUI — Unified Crypto & CNN/GRU/Transformer Research Studio
 
 A Tkinter desktop application for cryptographic learning, multi-chain public wallet research, Python source inspection, and compact CNN/GRU neural-model experiments.
 
@@ -21,7 +21,7 @@ These are assistant-authored educational notes, not ChatGPT proprietary training
 4. Two-layer GRU sequence classifier: controlled synthetic random-vs-patterned byte examples.
 5. 1D CNN sequence classifier: the same synthetic sequence task.
 6. Hybrid CNN-GRU sequence classifier: parallel convolutional and recurrent feature extraction.
-The three language heads are fused by averaging logits; the three sequence classifiers are fused by averaging class probabilities. All six components are trained into one checkpoint and validated with a forward-pass smoke test.
+The three language heads are fused by averaging logits; the three sequence classifiers are fused by averaging class probabilities. All six components are trained into one checkpoint and validated with a forward-pass smoke test. The expanded curriculum run (2026-12-15) trained on 28,820 characters; see TRAINING_UPDATE_REPORT.md for exact run provenance, checkpoint hash and synthetic-only metrics.
 
 The classifier metrics are synthetic-only; they do not establish real-world wallet security or production entropy quality. These compact models are educational, not general-purpose chat assistants, and cannot recover private keys from public addresses.
 
