@@ -1,42 +1,35 @@
 # Chimera Smart Model Training History
 
-Historical run: architecture version 2. Local CPU run: PyTorch 2.10.0, five epochs, 1,024 synthetic samples per class. The metrics below belong only to that earlier four-component run.
+## Architecture version 4 — expanded curriculum training verified
 
-## Components
-- Two-layer character-level GRU language model, trained for next-character prediction on sanitized technical notes.
-- Causal 1D CNN character-level language model, trained on the same corpus with left-only padding to prevent future-character leakage.
-- Two-layer GRU synthetic sequence classifier.
-- 1D CNN synthetic sequence classifier.
+**Training run:** [GitHub Actions run 49486766939](https://github.com/amerhwitat/test/actions/runs/49486766939), training job completed successfully on the Python-GUI repository branch. The artifact contains the trained joint checkpoint, report, sanitized corpus and corpus manifest.
 
-## Text-model training loss
+- Six trainable components: character-level GRU, causal 1D CNN and causal Transformer language models; GRU, CNN and hybrid CNN-GRU synthetic sequence classifiers.
+- Five epochs; 28,820 training characters; vocabulary size 78; sequence length 64.
+- 1,024 synthetic samples per class for the sequence-classification task.
+- Ensemble forward-pass and probability-normalization smoke test passed.
+- Knowledge-base sources include CHIMERA_MODEL_KNOWLEDGE.md and EXPANDED_CRYPTO_ML_CURRICULUM.md.
 
-| Epoch | GRU | CNN |
-|---:|---:|---:|
-| 1 | 4.5861 | 4.4948 |
-| 2 | 3.8332 | 3.6980 |
-| 3 | 3.6685 | 3.4280 |
-| 4 | 3.4965 | 3.1777 |
-| 5 | 3.3593 | 2.9944 |
+### Held-out synthetic sequence metrics
 
-## Held-out synthetic classifier results
-
-| Metric | GRU | CNN |
+| Model head | Accuracy | Balanced accuracy |
 |---|---:|---:|
-| Accuracy | 81.95% | 83.66% |
-| Balanced accuracy | 80.65% | 82.09% |
-| Precision | 92.48% | 100.00% |
-| Recall | 65.78% | 64.17% |
-| F1 | 76.88% | 78.18% |
+| GRU | 81.71% | 79.95% |
+| CNN | 86.34% | 85.03% |
+| Hybrid CNN-GRU | 88.29% | 87.21% |
 
-GRU confusion matrix: TN 213, FP 10, FN 64, TP 123. CNN: TN 223, FP 0, FN 67, TP 120.
+These are metrics on controlled synthetic sequence families only. They are not measures of production entropy quality, cryptographic security, or wallet safety. The language heads are compact character-level predictors, not general-purpose LLM assistants.
 
-## Limitations
+### Artifact provenance
 
-Classifier metrics come only from held-out samples of the controlled synthetic generator families. They do not demonstrate production entropy quality, wallet safety, or detection of arbitrary real-world weak random generators. The text models are compact character-level predictors, not general-purpose assistants. No private-key recovery, candidate generation, wallet discovery, signing or transfer is implemented.
+- Checkpoint SHA-256: `c96e0b35179964012fc257d5a0011d38d8465f8d093487e1152220edcdfe9239`
+- Training corpus SHA-256: `ca6bb6c17771b662c3e42334a8739a05a05206608be2296ceee298bcf427a157`
+- Report SHA-256: `5d44f5aa13926c883fc80a9e0989094c621d57e5150b1cb9bec54213a92b2c3a`
+- Model artifact ZIP SHA-256: `b65400791d3912d056495a87f1ed1f4305467a4cc5e079e5500b6d04417a6a63`
+- Artifact: `Chimera-CNN-GRU-trained-model`, workflow run `49486766939`.
 
+The checkpoint is distributed as a build artifact; the model registry stores hashes and training metadata only. It does not store weights in the peer-mesh JSON database.
 
-## Architecture version 4 update — training pending
+## Safety and scope
 
-The current source adds a causal Transformer language model and a hybrid CNN-GRU sequence classifier. The integrated model now contains six trainable components: GRU/CNN/Transformer language heads and GRU/CNN/CNN-GRU sequence heads. The three language heads are fused by mean logits; the three classifier heads are fused by mean class probabilities. The training script now smoke-tests all fused outputs and probability normalization.
-
-**Important:** this source update does not itself create new trained weights. The version 4 checkpoint and metrics must be produced by a successful run of `python build_all.py --train` or the GitHub Actions training job. Until that run completes, the metrics above remain historical and must not be presented as version 4 results.
+Training uses sanitized educational technical notes. Address lists, private-key-like values, WIFs, mnemonics, candidate-key predictions and wallet discovery data are excluded. No private-key recovery, key guessing, signing, transaction broadcasting or fund sweeping is implemented.

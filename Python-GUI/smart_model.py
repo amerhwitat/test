@@ -1,6 +1,6 @@
 """CNN/GRU learning models and safe corpus preparation for Chimera."""
 from __future__ import annotations
-import json,re,secrets,zipfile
+import hashlib,json,re,secrets,zipfile
 from pathlib import Path
 import numpy as np
 HEX64=re.compile(r"(?i)(?<![0-9a-f])[0-9a-f]{64}(?![0-9a-f])")
@@ -31,8 +31,10 @@ def prepare_corpus(zip_path,attachment_path=None,output_dir="data"):
     add(name,z.read(info).decode("utf-8",errors="replace"),"ZIP")
  if attachment_path and Path(attachment_path).is_file():
   p=Path(attachment_path);add(p.name,p.read_text(encoding="utf-8",errors="replace"),"attachment")
- kb=Path(__file__).resolve().parent/"knowledge_base"/"CHIMERA_MODEL_KNOWLEDGE.md"
- if kb.is_file():add(kb.name,kb.read_text(encoding="utf-8",errors="replace"),"assistant-authored curated notes")
+ kb_dir=Path(__file__).resolve().parent/"knowledge_base"
+ if kb_dir.is_dir():
+  for kb in sorted(kb_dir.glob("*.md")):
+   add(kb.name,kb.read_text(encoding="utf-8",errors="replace"),"assistant-authored curated notes")
  corpus="".join(parts)
  if len(corpus.strip())<100:raise ValueError("Sanitized corpus is too small; add safe technical notes.")
  (out/"training_corpus.txt").write_text(corpus,encoding="utf-8")
@@ -51,11 +53,27 @@ def train(progress=None,epochs=5,samples=1024,corpus_path=None):
  cp=Path(corpus_path) if corpus_path else root/"data"/"training_corpus.txt"
  text=cp.read_text(encoding="utf-8",errors="replace")
  marker="### SOURCE: MODEL_AUTHORED_KNOWLEDGE"
- if marker in text:text=text.split(marker,1)[0].rstrip()
- kb=root/"knowledge_base"/"CHIMERA_MODEL_KNOWLEDGE.md"
- if kb.is_file():
-  text+="\n\n"+marker+" (assistant-authored technical notes)\n\n"+kb.read_text(encoding="utf-8",errors="replace")+"\n"
+ legacy_markers=[marker,"### SOURCE: CHIMERA_MODEL_KNOWLEDGE (assistant-authored curated notes)","### SOURCE: EXPANDED_CRYPTO_ML_CURRICULUM (assistant-authored curated notes)"]
+ positions=[text.find(value) for value in legacy_markers if text.find(value)>=0]
+ if positions:text=text[:min(positions)].rstrip()
+ kb_dir=root/"knowledge_base"
+ kb_files=sorted(kb_dir.glob("*.md")) if kb_dir.is_dir() else []
+ if kb_files:
+  text+="\n\n"+marker+" (assistant-authored technical notes)\n"
+  for kb in kb_files:
+   text+="\n### SOURCE: "+kb.name+"\n\n"+kb.read_text(encoding="utf-8",errors="replace")+"\n"
   cp.parent.mkdir(parents=True,exist_ok=True);cp.write_text(text,encoding="utf-8")
+  manifest_path=cp.with_name("training_corpus_manifest.json")
+  try:manifest=json.loads(manifest_path.read_text(encoding="utf-8"))
+  except Exception:manifest={"schema_version":3,"included_sources":[],"excluded_sources":[],"redaction_totals":{}}
+  kb_entries=[]
+  for kb_file in kb_files:
+   kb_text=kb_file.read_text(encoding="utf-8",errors="replace")
+   kb_entries.append({"name":kb_file.name,"source":"assistant-authored curated notes","characters":len(kb_text),"sha256":hashlib.sha256(kb_text.encode("utf-8")).hexdigest(),"redactions":{}})
+  kb_names={item["name"] for item in kb_entries}
+  included=[item for item in manifest.get("included_sources",[]) if item.get("name") not in kb_names]
+  manifest.update({"schema_version":3,"corpus_file":cp.name,"characters":len(text),"sha256":hashlib.sha256(text.encode("utf-8")).hexdigest(),"corpus_sha256":hashlib.sha256(text.encode("utf-8")).hexdigest(),"training_characters":len(text),"training_epochs":int(epochs),"synthetic_samples_per_class":int(samples),"knowledge_base_sources":[kb.name for kb in kb_files],"knowledge_base_files":kb_entries,"included_sources":included+kb_entries,"model_families":["2-layer GRU language model","causal 1D CNN language model","2-layer causal Transformer language model","GRU/CNN/CNN-GRU synthetic sequence classifiers"],"model_components":["character GRU","causal CNN","causal Transformer","synthetic GRU classifier","synthetic CNN classifier","synthetic CNN-GRU classifier"],"training_topics":["cryptography","CSPRNGs","hashes","HMAC","KDFs","AEAD","elliptic-curve signatures","Bitcoin","BIP32","BIP39","BIP44","UTXO","Script","multisignature","PSBT","CNN","RNN","LSTM","GRU","Transformers","reinforcement learning","Python","operating systems","networking","databases","cybersecurity"],"policy":"No private keys, WIFs, mnemonics, address lists or candidate predictions are language-model targets."})
+  manifest_path.write_text(json.dumps(manifest,indent=2),encoding="utf-8")
  if len(text)<100:raise ValueError("Training corpus must contain at least 100 safe characters.")
  vocab=sorted(set(text));stoi={c:i for i,c in enumerate(vocab)};ids=np.array([stoi[c] for c in text],dtype=np.int64);seq=64;usable=(len(ids)-1)//seq*seq
  lx=torch.tensor(ids[:usable].reshape(-1,seq),dtype=torch.long);ly=torch.tensor(ids[1:usable+1].reshape(-1,seq),dtype=torch.long)
@@ -159,7 +177,7 @@ def train(progress=None,epochs=5,samples=1024,corpus_path=None):
  "components":["2-layer character GRU language model","causal 1D CNN language model","2-layer causal Transformer language model","2-layer GRU synthetic sequence classifier","1D CNN synthetic sequence classifier","parallel CNN-GRU synthetic sequence classifier"],
  "language_models":{"training_characters":len(text),"vocabulary_size":len(vocab),"sequence_length":seq,"epochs":total_epochs,"gru_losses":gru_lm_losses,"cnn_losses":cnn_lm_losses,"transformer_losses":transformer_lm_losses},
  "synthetic_sequence_classifiers":{"input_bits":256,"layout":"32 time steps x 8 bits per byte","gru":gru_metrics,"cnn":cnn_metrics,"hybrid_cnn_gru":hybrid_metrics},
- "knowledge_base_included":kb.is_file(),"knowledge_base_source":"knowledge_base/CHIMERA_MODEL_KNOWLEDGE.md",
+ "knowledge_base_included":bool(kb_files),"knowledge_base_source":"knowledge_base/CHIMERA_MODEL_KNOWLEDGE.md","knowledge_base_sources":[kb.name for kb in kb_files],"training_corpus_sha256":hashlib.sha256(text.encode("utf-8")).hexdigest(),"training_corpus_characters":len(text),"training_epochs":total_epochs,"synthetic_samples_per_class":samples,
  "device":str(device),"scope":"Educational text modeling and controlled synthetic sequence classification only; no private-key recovery, candidate generation, signing or wallet discovery.",
  "evaluation_caveat":"Synthetic-only validation does not establish real-world cryptographic security or production entropy quality."}
  return model,report

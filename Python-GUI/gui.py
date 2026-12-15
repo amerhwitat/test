@@ -3,6 +3,7 @@ import json, os, shutil, subprocess, threading, webbrowser, zipfile
 from datetime import datetime,timezone
 from pathlib import Path
 import sys
+from urllib.parse import quote
 import tkinter as tk
 from tkinter import ttk,filedialog,messagebox,simpledialog
 from core import audit_csv,derive_addresses
@@ -13,6 +14,7 @@ from io_workbench import inspect_dataset, train_behavior_model, predict_behavior
 from learning_hub import LearningStore, search_public_knowledge, lookup_address, review_prediction_history, search_local_knowledge
 from wallet_explorer import CHAINS, inspect_address, build_payment_request
 from wallet_source_audit import audit_path
+from tools.repo_python_inventory import build_inventory, write_inventory
 RESOURCE=Path(getattr(sys,'_MEIPASS',Path(__file__).resolve().parent))
 ROOT=Path.home()/'ChimeraPythonGUIData' if getattr(sys,'frozen',False) else Path(__file__).resolve().parent
 ROOT.mkdir(parents=True,exist_ok=True)
@@ -40,9 +42,9 @@ class App(tk.Tk):
   self._select_avatar()
   nb=ttk.Notebook(self);nb.pack(fill='both',expand=True,padx=14,pady=8)
   self.tabs={}
-  for name in ['Overview','Repositories','Crypto Sources','Collect Sources','CSV Audit','Address Derivation','Bulk Address Audit','Imported Utilities','Python Sources','Knowledge Base','I/O Reverse Engineering','Learning Hub','Smart Model','Wallet Explorer','Source Security Audit']:
+  for name in ['Overview','Repositories','Crypto Sources','Collect Sources','CSV Audit','Address Derivation','Bulk Address Audit','Imported Utilities','Python Sources','Repo Python Catalog','Knowledge Base','I/O Reverse Engineering','Learning Hub','Smart Model','Wallet Explorer','Source Security Audit']:
    f=ttk.Frame(nb,padding=14);nb.add(f,text=name);self.tabs[name]=f
-  self._add_toolbar(top,nb);self._overview();self._repos();self._sources();self._collector();self._audit();self._derive();self._bulk();self._imported_tools();self._source_catalog();self._knowledge_base();self._io_workbench();self._learning_hub();self._rnn();self._wallet_explorer();self._source_security_audit();self._decorate_buttons(self)
+  self._add_toolbar(top,nb);self._overview();self._repos();self._python_repo_catalog();self._sources();self._collector();self._audit();self._derive();self._bulk();self._imported_tools();self._source_catalog();self._knowledge_base();self._io_workbench();self._learning_hub();self._rnn();self._wallet_explorer();self._source_security_audit();self._decorate_buttons(self)
   ttk.Label(self,textvariable=self.status,relief='sunken',anchor='w',padding=6).pack(fill='x',side='bottom')
  def _overview(self):
   f=self.tabs['Overview'];ttk.Label(f,text='One desktop application for the Python-GUI project',font=('Segoe UI',16,'bold')).pack(anchor='w')
@@ -55,9 +57,11 @@ class App(tk.Tk):
   for c,h,w in zip(cols,headings[1:],widths[1:]):t.heading(c,text=h);t.column(c,width=w)
   t.pack(fill='both',expand=True,pady=8);return t
  def _repos(self):
-  f=self.tabs['Repositories'];ttk.Label(f,text='Indexed GitHub repositories (snapshot 2026-12-05)').pack(anchor='w')
+  f=self.tabs['Repositories'];ttk.Label(f,text='Indexed GitHub repositories (snapshot 2026-12-15)').pack(anchor='w')
   self.repo_data=json.loads((RESOURCE/'sources.json').read_text())['repositories'];self.repo_tree=self._tree(f,('py','meta','visibility'),('Repository','Python files','Dependency files','Visibility'),(260,110,140,100))
   for r in self.repo_data:self.repo_tree.insert('','end',iid=r['name'],text=r['name'],values=(r.get('python_files',0),r.get('dependency_files',0),r.get('visibility','public')))
+  total=sum(r.get('python_files',0) for r in self.repo_data);candidates=sum(r.get('entrypoint_candidates',0) for r in self.repo_data)
+  ttk.Label(f,text=f'{total:,} tracked Python files across {len(self.repo_data)} repositories; {candidates} path-based standalone candidates. Review candidates before execution.').pack(anchor='w',pady=5)
   self._asset_button(f,'Open selected repository',self._open_repo,'library-network.png',anchor='w')
  def _open_repo(self):
   s=self.repo_tree.selection()
@@ -325,6 +329,70 @@ class App(tk.Tk):
   if not p:messagebox.showinfo('Select source','Choose a file first.');return
   dest=filedialog.asksaveasfilename(defaultextension=p.suffix,initialfile=p.name,filetypes=[('Source file',f'*{p.suffix}'),('All files','*.*')])
   if dest:shutil.copy2(p,dest);self.status.set('Source file exported')
+ def _python_repo_catalog(self):
+  f=self.tabs['Repo Python Catalog']
+  ttk.Label(f,text='REPOSITORY-WIDE PYTHON SOURCE CATALOG',font=('Segoe UI',14,'bold')).pack(anchor='w')
+  ttk.Label(f,text='Lists tracked Python files and path-based standalone entrypoint candidates from indexed repositories. Sources are never executed from this catalog.',wraplength=950).pack(anchor='w',pady=(4,8))
+  row=ttk.Frame(f);row.pack(fill='x',pady=5)
+  self.repo_python_filter=tk.StringVar()
+  ttk.Entry(row,textvariable=self.repo_python_filter).pack(side='left',fill='x',expand=True)
+  ttk.Button(row,text='Filter',command=self._filter_repo_python_catalog).pack(side='left',padx=4)
+  ttk.Button(row,text='Refresh from GitHub',command=self._refresh_repo_python_catalog).pack(side='left',padx=4)
+  ttk.Button(row,text='Open selected source',command=self._open_repo_python_source).pack(side='left',padx=4)
+  self.repo_python_tree=ttk.Treeview(f,columns=('repository','kind','branch'),show='tree headings',height=22)
+  self.repo_python_tree.heading('#0',text='Python source path');self.repo_python_tree.heading('repository',text='Repository');self.repo_python_tree.heading('kind',text='Classification');self.repo_python_tree.heading('branch',text='Branch')
+  self.repo_python_tree.column('#0',width=470);self.repo_python_tree.column('repository',width=170);self.repo_python_tree.column('kind',width=155);self.repo_python_tree.column('branch',width=100)
+  self.repo_python_tree.pack(fill='both',expand=True)
+  self.repo_python_status=ttk.Label(f,text='Loading repository inventory…');self.repo_python_status.pack(anchor='w',pady=5)
+  self._load_repo_python_catalog()
+
+ def _load_repo_python_catalog(self):
+  candidates=[]
+  for base in (RESOURCE/'data'/'repository_python_inventory.json',ROOT/'data'/'repository_python_inventory.json'):
+   try:
+    if base.is_file():
+     data=json.loads(base.read_text(encoding='utf-8'));candidates=data.get('files',[])
+     self.repo_python_inventory=data;break
+   except Exception:continue
+  if not hasattr(self,'repo_python_inventory'):self.repo_python_inventory={'files':[],'summary':{}}
+  self.repo_python_files=candidates
+  self._filter_repo_python_catalog()
+
+ def _filter_repo_python_catalog(self):
+  if not hasattr(self,'repo_python_tree'):return
+  for item in self.repo_python_tree.get_children():self.repo_python_tree.delete(item)
+  query=self.repo_python_filter.get().strip().casefold()
+  selected=[x for x in self.repo_python_files if x.get('entrypoint_candidate')]
+  if query:selected=[x for x in selected if query in x.get('repository','').casefold() or query in x.get('path','').casefold()]
+  branches={x.get('name'):x.get('default_branch','main') for x in self.repo_python_inventory.get('repositories',[])}
+  for i,item in enumerate(selected):
+   self.repo_python_tree.insert('','end',iid=str(i),text=item.get('path',''),values=(item.get('repository',''),item.get('candidate_reason','candidate'),branches.get(item.get('repository',''),'main')))
+  summary=self.repo_python_inventory.get('summary',{})
+  self.repo_python_status.configure(text=f"{summary.get('tracked_python_files',0):,} tracked Python files · {summary.get('entrypoint_candidates',len(selected))} candidates · showing {len(selected)} after filter. Heuristic list only.")
+
+ def _open_repo_python_source(self):
+  selected=self.repo_python_tree.selection()
+  if not selected:return
+  item=self.repo_python_tree.item(selected[0]);path=item.get('text','');values=item.get('values',[])
+  if len(values)<3:return
+  repo,kind,branch=values
+  if repo and path:webbrowser.open(f"https://github.com/amerhwitat/{repo}/blob/{branch}/{quote(path,safe='/')}")
+
+ def _refresh_repo_python_catalog(self):
+  self.status.set('Refreshing GitHub repository inventory…')
+  def worker():
+   try:
+    data=build_inventory('amerhwitat')
+    out=ROOT/'data'/'repository_python_inventory.json';write_inventory(data,out)
+    def done():
+     self.repo_python_inventory=data;self.repo_python_files=data.get('files',[]);self._filter_repo_python_catalog()
+     self.status.set('Repository inventory refreshed')
+    self.after(0,done)
+   except Exception as exc:
+    message=str(exc)
+    self.after(0,lambda:self.status.set('Inventory refresh failed: '+message))
+  threading.Thread(target=worker,daemon=True).start()
+
  def _knowledge_base(self):
   f=self.tabs['Knowledge Base']
   ttk.Label(f,text='Curated technical knowledge',font=('Segoe UI',14,'bold')).pack(anchor='w')
