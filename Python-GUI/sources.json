@@ -1,94 +1,152 @@
 {
-  "schema": "python-gui-source-catalog-v1",
-  "target_python": ">=3.14",
-  "scope": "All 17 repositories visible to the connected GitHub account at inventory time; default-branch recursive trees. Counts are .py files, not dependency/config files.",
-  "generated_at": "2026-12-05",
+  "schema": "python-gui-source-catalog-v2",
+  "target_python": ">=3.10 (CI tests 3.10 and 3.14; packaging runner uses 3.13)",
+  "scope": "17 repositories visible to the connected GitHub account; live default-branch recursive tree inventory on 2026-12-15.",
+  "generated_at": "2026-12-15",
   "repositories": [
     {
       "name": "general",
+      "default_branch": "master",
+      "visibility": "public",
       "python_files": 71,
-      "dependency_files": 6
+      "dependency_files": 6,
+      "entrypoint_candidates": 6
     },
     {
       "name": "BizX",
+      "default_branch": "main",
+      "visibility": "public",
       "python_files": 50,
-      "dependency_files": 13
+      "dependency_files": 9,
+      "entrypoint_candidates": 8
     },
     {
       "name": "BizXtreme",
+      "default_branch": "main",
+      "visibility": "public",
       "python_files": 36,
-      "dependency_files": 8
+      "dependency_files": 7,
+      "entrypoint_candidates": 7
     },
     {
       "name": "test",
-      "python_files": 40,
-      "dependency_files": 2
+      "default_branch": "main",
+      "visibility": "public",
+      "python_files": 71,
+      "dependency_files": 1,
+      "entrypoint_candidates": 6
     },
     {
       "name": "VanG",
+      "default_branch": "main",
+      "visibility": "private",
       "python_files": 0,
       "dependency_files": 0,
-      "visibility": "private"
+      "entrypoint_candidates": 0
     },
     {
       "name": "eth-key-check",
+      "default_branch": "main",
+      "visibility": "public",
       "python_files": 20,
-      "dependency_files": 2
+      "dependency_files": 1,
+      "entrypoint_candidates": 0
     },
     {
       "name": "bruteforce",
+      "default_branch": "main",
+      "visibility": "public",
       "python_files": 4,
-      "dependency_files": 1
+      "dependency_files": 1,
+      "entrypoint_candidates": 0
     },
     {
       "name": "keygen",
+      "default_branch": "main",
+      "visibility": "public",
       "python_files": 0,
-      "dependency_files": 0
+      "dependency_files": 0,
+      "entrypoint_candidates": 0
     },
     {
       "name": "CPU4096",
+      "default_branch": "main",
+      "visibility": "public",
       "python_files": 0,
-      "dependency_files": 0
+      "dependency_files": 0,
+      "entrypoint_candidates": 0
     },
     {
       "name": "PDFreaderPY",
+      "default_branch": "main",
+      "visibility": "public",
       "python_files": 7,
-      "dependency_files": 1
+      "dependency_files": 1,
+      "entrypoint_candidates": 0
     },
     {
       "name": "CPU4096Simulator",
+      "default_branch": "main",
+      "visibility": "public",
       "python_files": 0,
-      "dependency_files": 0
+      "dependency_files": 0,
+      "entrypoint_candidates": 0
     },
     {
       "name": "nlp",
+      "default_branch": "main",
+      "visibility": "public",
       "python_files": 232,
-      "dependency_files": 9
+      "dependency_files": 6,
+      "entrypoint_candidates": 11
     },
     {
       "name": "ChimeraIIOS",
-      "python_files": 391,
-      "dependency_files": 4
+      "default_branch": "main",
+      "visibility": "public",
+      "python_files": 409,
+      "dependency_files": 3,
+      "entrypoint_candidates": 30
     },
     {
       "name": "amerhwitat.github.io",
-      "python_files": 29,
-      "dependency_files": 1
+      "default_branch": "main",
+      "visibility": "public",
+      "python_files": 30,
+      "dependency_files": 1,
+      "entrypoint_candidates": 6
     },
     {
       "name": "OctavianOS",
-      "python_files": 408,
-      "dependency_files": 4
+      "default_branch": "main",
+      "visibility": "public",
+      "python_files": 418,
+      "dependency_files": 3,
+      "entrypoint_candidates": 7
     },
     {
       "name": "LinuxKoronos",
-      "python_files": 0,
-      "dependency_files": 0
+      "default_branch": "main",
+      "visibility": "public",
+      "python_files": 5,
+      "dependency_files": 0,
+      "entrypoint_candidates": 0
     },
     {
       "name": "VoiceConnect-P2P",
+      "default_branch": "main",
+      "visibility": "public",
       "python_files": 0,
-      "dependency_files": 0
+      "dependency_files": 0,
+      "entrypoint_candidates": 0
     }
-  ]
+  ],
+  "summary": {
+    "repository_count": 17,
+    "tracked_python_files": 1353,
+    "entrypoint_candidates": 81,
+    "unique_python_blobs": 962,
+    "duplicate_blob_groups": 361,
+    "tree_truncated_repositories": []
+  }
 }
