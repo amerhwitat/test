@@ -26,9 +26,9 @@ def main():
  exe=ROOT/"dist"/("ChimeraPythonGUI.exe" if target=="windows" else "ChimeraPythonGUI")
  if not exe.exists():raise SystemExit("PyInstaller did not produce the expected executable.")
  release=ROOT/"dist"/"release";release.mkdir(parents=True,exist_ok=True);shutil.copy2(exe,release/exe.name)
- for name in ("README.md","TRAINING_UPDATE_REPORT.md","BUILD_STATUS.txt"):
+ for name in ("README.md","TRAINING_UPDATE_REPORT.md","BUILD_STATUS.txt","ATTACHMENT_IMPORT_MANIFEST.json","ATTACHMENT_NOTES.md"):
   if (ROOT/name).exists():shutil.copy2(ROOT/name,release/name)
- for folder in ("knowledge_base","models","legacy_sources"):
+ for folder in ("knowledge_base","models","legacy_sources","data"):
   if (ROOT/folder).exists():shutil.copytree(ROOT/folder,release/folder,dirs_exist_ok=True,ignore=shutil.ignore_patterns("__pycache__",".pytest_cache"))
  sums=[f"{hashlib.sha256(x.read_bytes()).hexdigest()}  {x.relative_to(release).as_posix()}" for x in sorted(release.rglob("*")) if x.is_file()]
  (release/"SHA256SUMS.txt").write_text("\n".join(sums)+"\n",encoding="utf-8")
