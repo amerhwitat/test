@@ -66,7 +66,13 @@ def train(progress=None,epochs=5,samples=1024,corpus_path=None):
   manifest_path=cp.with_name("training_corpus_manifest.json")
   try:manifest=json.loads(manifest_path.read_text(encoding="utf-8"))
   except Exception:manifest={"schema_version":3,"included_sources":[],"excluded_sources":[],"redaction_totals":{}}
-  manifest.update({"corpus_file":cp.name,"characters":len(text),"sha256":hashlib.sha256(text.encode("utf-8")).hexdigest(),"knowledge_base_sources":[kb.name for kb in kb_files],"policy":"No private keys, WIFs, mnemonics, address lists or candidate predictions are language-model targets."})
+  kb_entries=[]
+  for kb_file in kb_files:
+   kb_text=kb_file.read_text(encoding="utf-8",errors="replace")
+   kb_entries.append({"name":kb_file.name,"source":"assistant-authored curated notes","characters":len(kb_text),"sha256":hashlib.sha256(kb_text.encode("utf-8")).hexdigest(),"redactions":{}})
+  kb_names={item["name"] for item in kb_entries}
+  included=[item for item in manifest.get("included_sources",[]) if item.get("name") not in kb_names]
+  manifest.update({"schema_version":3,"corpus_file":cp.name,"characters":len(text),"sha256":hashlib.sha256(text.encode("utf-8")).hexdigest(),"corpus_sha256":hashlib.sha256(text.encode("utf-8")).hexdigest(),"training_characters":len(text),"training_epochs":int(epochs),"synthetic_samples_per_class":int(samples),"knowledge_base_sources":[kb.name for kb in kb_files],"knowledge_base_files":kb_entries,"included_sources":included+kb_entries,"model_families":["2-layer GRU language model","causal 1D CNN language model","2-layer causal Transformer language model","GRU/CNN/CNN-GRU synthetic sequence classifiers"],"model_components":["character GRU","causal CNN","causal Transformer","synthetic GRU classifier","synthetic CNN classifier","synthetic CNN-GRU classifier"],"training_topics":["cryptography","CSPRNGs","hashes","HMAC","KDFs","AEAD","elliptic-curve signatures","Bitcoin","BIP32","BIP39","BIP44","UTXO","Script","multisignature","PSBT","CNN","RNN","LSTM","GRU","Transformers","reinforcement learning","Python","operating systems","networking","databases","cybersecurity"],"policy":"No private keys, WIFs, mnemonics, address lists or candidate predictions are language-model targets."})
   manifest_path.write_text(json.dumps(manifest,indent=2),encoding="utf-8")
  if len(text)<100:raise ValueError("Training corpus must contain at least 100 safe characters.")
  vocab=sorted(set(text));stoi={c:i for i,c in enumerate(vocab)};ids=np.array([stoi[c] for c in text],dtype=np.int64);seq=64;usable=(len(ids)-1)//seq*seq
@@ -171,7 +177,7 @@ def train(progress=None,epochs=5,samples=1024,corpus_path=None):
  "components":["2-layer character GRU language model","causal 1D CNN language model","2-layer causal Transformer language model","2-layer GRU synthetic sequence classifier","1D CNN synthetic sequence classifier","parallel CNN-GRU synthetic sequence classifier"],
  "language_models":{"training_characters":len(text),"vocabulary_size":len(vocab),"sequence_length":seq,"epochs":total_epochs,"gru_losses":gru_lm_losses,"cnn_losses":cnn_lm_losses,"transformer_losses":transformer_lm_losses},
  "synthetic_sequence_classifiers":{"input_bits":256,"layout":"32 time steps x 8 bits per byte","gru":gru_metrics,"cnn":cnn_metrics,"hybrid_cnn_gru":hybrid_metrics},
- "knowledge_base_included":kb.is_file(),"knowledge_base_source":"knowledge_base/CHIMERA_MODEL_KNOWLEDGE.md",
+ "knowledge_base_included":bool(kb_files),"knowledge_base_source":"knowledge_base/CHIMERA_MODEL_KNOWLEDGE.md","knowledge_base_sources":[kb.name for kb in kb_files],"training_corpus_sha256":hashlib.sha256(text.encode("utf-8")).hexdigest(),"training_corpus_characters":len(text),"training_epochs":total_epochs,"synthetic_samples_per_class":samples,
  "device":str(device),"scope":"Educational text modeling and controlled synthetic sequence classification only; no private-key recovery, candidate generation, signing or wallet discovery.",
  "evaluation_caveat":"Synthetic-only validation does not establish real-world cryptographic security or production entropy quality."}
  return model,report
