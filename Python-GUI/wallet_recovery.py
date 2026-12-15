@@ -60,6 +60,12 @@ def analyze_utxo_file(path: str | Path) -> list[dict]:
     return [classify_utxo(row) for row in data]
 
 
+def _strip_hex_prefix(value: str) -> str:
+    """Remove one leading 0x/0X so the audit runs on Python 3.8 as well as 3.13."""
+    text = value.strip()
+    return text[2:] if text[:2].lower() == "0x" else text
+
+
 def detect_repeated_signature_r(path: str | Path) -> dict:
     """Flag duplicate ECDSA r values for user-owned signature audit; no key recovery."""
     groups = defaultdict(list)
@@ -69,10 +75,10 @@ def detect_repeated_signature_r(path: str | Path) -> dict:
             raise ValueError("Signature CSV must contain r and s headers.")
         for line, row in enumerate(reader, 2):
             lowered = {str(k).strip().lower(): str(v or "").strip() for k, v in row.items()}
-            r = lowered.get("r", "").lower().removeprefix("0x").lstrip("0")
+            r = _strip_hex_prefix(lowered.get("r", "").lower()).lstrip("0")
             sval = lowered.get("s", "")
             if not r or not sval: continue
-            try: int(r, 16); int(sval.removeprefix("0x"), 16)
+            try: int(r, 16); int(_strip_hex_prefix(sval), 16)
             except ValueError: continue
             groups[r].append({"line": line, "txid": lowered.get("txid", ""), "pubkey": lowered.get("pubkey", "")})
     repeated = [{"r": r, "occurrences": rows} for r, rows in groups.items() if len(rows) > 1]
