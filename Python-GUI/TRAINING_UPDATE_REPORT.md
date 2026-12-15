@@ -1,5 +1,49 @@
 # Chimera Smart Model Training History
 
+## Current run: architecture version 4 (six components)
+
+Command: `python train_smart_model.py --epochs 5 --samples-per-class 1024`
+
+- Host: local Windows, Python 3.8.1, PyTorch 2.4.1+cpu, `device=cpu`.
+- Corpus: 17,945 sanitized characters, 77-character vocabulary, sequence length 64.
+- Checkpoint written to `models/chimera_smart_model.pt`; metrics in `models/chimera_smart_model_report.json`.
+- Fused-ensemble smoke test passed: `language_logits` = (2, 64, 77), `risk_probabilities` = (2, 2), both fused probability rows sum to 1.0.
+- Curated knowledge base (`knowledge_base/CHIMERA_MODEL_KNOWLEDGE.md`, 12 sections) was appended to the corpus and is reported as `knowledge_base_included: true`.
+
+### Text-model training loss (architecture v4)
+
+| Epoch | GRU | CNN | Transformer |
+|---:|---:|---:|---:|
+| 1 | 4.2838 | 4.2398 | 4.3412 |
+| 2 | 4.0521 | 3.8837 | 3.7381 |
+| 3 | 3.5924 | 3.4985 | 3.3366 |
+| 4 | 3.2918 | 3.2780 | 3.1402 |
+| 5 | 3.2247 | 3.1560 | 3.0272 |
+
+### Held-out synthetic classifier results (architecture v4)
+
+| Metric | GRU | CNN | Hybrid CNN-GRU |
+|---|---:|---:|---:|
+| Accuracy | 86.10% | 87.56% | 85.12% |
+| Balanced accuracy | 85.15% | 86.36% | 83.78% |
+| Precision | 93.92% | 100.00% | 98.46% |
+| Recall | 74.33% | 72.73% | 68.45% |
+| F1 | 82.99% | 84.21% | 80.76% |
+
+**Scope of these numbers.** The classifiers are evaluated on synthetically generated
+256-bit byte layouts (random versus deliberately weak patterns) produced by the training
+script itself. They measure nothing about real key material, address ownership or wallet
+security, and the model performs no key derivation, no candidate generation and no wallet
+discovery. Treat the figures as harness sanity checks, not cryptographic results.
+
+**Corpus composition.** `data/training_corpus.txt` contains sanitized public/educational
+text only. Secret-bearing archives are excluded by `SKIP` in `smart_model.py`; the
+exclusion rationale for `training_predictions.txt` is recorded in
+`data/excluded_training_sources.json`. Address-like and key-like hex is redacted by
+`sanitize_text` before it can become a training target.
+
+---
+
 Historical run: architecture version 2. Local CPU run: PyTorch 2.10.0, five epochs, 1,024 synthetic samples per class. The metrics below belong only to that earlier four-component run.
 
 ## Components
