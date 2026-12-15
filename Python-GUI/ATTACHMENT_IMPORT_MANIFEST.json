@@ -37,7 +37,10 @@
     "burn-hex.txt",
     "burn-hex-alone.txt"
   ],
-  "handling": "The integrated distributable retains the Python scripts for view/export only. TXT filenames are preserved with redaction summaries; raw address lists, key-like hex, public-key dumps and candidate/prediction records are not redistributed or used as generative training targets.",
-  "app_import": "Use the Python Sources tab > Import ZIP to inspect .py files and sanitized .txt files from a local ZIP. Imported Python scripts are never executed.",
-  "full_package": "The full integrated package attached in this conversation contains the complete preserved source catalog."
+  "handling": "This manifest preserves historical filenames only. The original ZIP bytes and source contents are not present in this checkout. Imported Python scripts are view/export-only and never executed. Imported TXT files are sanitized; raw wallet data, key-like hex, and candidate/prediction records are excluded from training and redistribution.",
+  "app_import": "Use Python Sources > Import ZIP to import the original archive when available. The app parses .py as view-only text and sanitizes .txt before local storage. It does not execute imported scripts.",
+  "full_package": "Not yet bundled: the original python-btc.zip must be supplied again to package its actual source contents. Filenames are not source-code integration.",
+  "source_archive_payload_present": false,
+  "source_files_bundled": 0,
+  "text_files_bundled": 0
 }
