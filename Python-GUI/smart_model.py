@@ -1,6 +1,6 @@
 """CNN/GRU learning models and safe corpus preparation for Chimera."""
 from __future__ import annotations
-import json,re,secrets,zipfile
+import hashlib,json,re,secrets,zipfile
 from pathlib import Path
 import numpy as np
 HEX64=re.compile(r"(?i)(?<![0-9a-f])[0-9a-f]{64}(?![0-9a-f])")
@@ -31,8 +31,10 @@ def prepare_corpus(zip_path,attachment_path=None,output_dir="data"):
     add(name,z.read(info).decode("utf-8",errors="replace"),"ZIP")
  if attachment_path and Path(attachment_path).is_file():
   p=Path(attachment_path);add(p.name,p.read_text(encoding="utf-8",errors="replace"),"attachment")
- kb=Path(__file__).resolve().parent/"knowledge_base"/"CHIMERA_MODEL_KNOWLEDGE.md"
- if kb.is_file():add(kb.name,kb.read_text(encoding="utf-8",errors="replace"),"assistant-authored curated notes")
+ kb_dir=Path(__file__).resolve().parent/"knowledge_base"
+ if kb_dir.is_dir():
+  for kb in sorted(kb_dir.glob("*.md")):
+   add(kb.name,kb.read_text(encoding="utf-8",errors="replace"),"assistant-authored curated notes")
  corpus="".join(parts)
  if len(corpus.strip())<100:raise ValueError("Sanitized corpus is too small; add safe technical notes.")
  (out/"training_corpus.txt").write_text(corpus,encoding="utf-8")
@@ -52,10 +54,18 @@ def train(progress=None,epochs=5,samples=1024,corpus_path=None):
  text=cp.read_text(encoding="utf-8",errors="replace")
  marker="### SOURCE: MODEL_AUTHORED_KNOWLEDGE"
  if marker in text:text=text.split(marker,1)[0].rstrip()
- kb=root/"knowledge_base"/"CHIMERA_MODEL_KNOWLEDGE.md"
- if kb.is_file():
-  text+="\n\n"+marker+" (assistant-authored technical notes)\n\n"+kb.read_text(encoding="utf-8",errors="replace")+"\n"
+ kb_dir=root/"knowledge_base"
+ kb_files=sorted(kb_dir.glob("*.md")) if kb_dir.is_dir() else []
+ if kb_files:
+  text+="\n\n"+marker+" (assistant-authored technical notes)\n"
+  for kb in kb_files:
+   text+="\n### SOURCE: "+kb.name+"\n\n"+kb.read_text(encoding="utf-8",errors="replace")+"\n"
   cp.parent.mkdir(parents=True,exist_ok=True);cp.write_text(text,encoding="utf-8")
+  manifest_path=cp.with_name("training_corpus_manifest.json")
+  try:manifest=json.loads(manifest_path.read_text(encoding="utf-8"))
+  except Exception:manifest={"schema_version":3,"included_sources":[],"excluded_sources":[],"redaction_totals":{}}
+  manifest.update({"corpus_file":cp.name,"characters":len(text),"sha256":hashlib.sha256(text.encode("utf-8")).hexdigest(),"knowledge_base_sources":[kb.name for kb in kb_files],"policy":"No private keys, WIFs, mnemonics, address lists or candidate predictions are language-model targets."})
+  manifest_path.write_text(json.dumps(manifest,indent=2),encoding="utf-8")
  if len(text)<100:raise ValueError("Training corpus must contain at least 100 safe characters.")
  vocab=sorted(set(text));stoi={c:i for i,c in enumerate(vocab)};ids=np.array([stoi[c] for c in text],dtype=np.int64);seq=64;usable=(len(ids)-1)//seq*seq
  lx=torch.tensor(ids[:usable].reshape(-1,seq),dtype=torch.long);ly=torch.tensor(ids[1:usable+1].reshape(-1,seq),dtype=torch.long)
