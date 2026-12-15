@@ -35,8 +35,14 @@ GRU confusion matrix: TN 213, FP 10, FN 64, TP 123. CNN: TN 223, FP 0, FN 67, TP
 Classifier metrics come only from held-out samples of the controlled synthetic generator families. They do not demonstrate production entropy quality, wallet safety, or detection of arbitrary real-world weak random generators. The text models are compact character-level predictors, not general-purpose assistants. No private-key recovery, candidate generation, wallet discovery, signing or transfer is implemented.
 
 
-## Architecture version 4 update — training pending
+## Architecture version 4 — verified baseline training
 
-The current source adds a causal Transformer language model and a hybrid CNN-GRU sequence classifier. The integrated model now contains six trainable components: GRU/CNN/Transformer language heads and GRU/CNN/CNN-GRU sequence heads. The three language heads are fused by mean logits; the three classifier heads are fused by mean class probabilities. The training script now smoke-tests all fused outputs and probability normalization.
+The integrated model contains six trainable components: GRU/CNN/Transformer language heads and GRU/CNN/CNN-GRU sequence heads. The language heads are fused by mean logits; the classifiers are fused by mean class probabilities.
 
-**Important:** this source update does not itself create new trained weights. The version 4 checkpoint and metrics must be produced by a successful run of `python build_all.py --train` or the GitHub Actions training job. Until that run completes, the metrics above remain historical and must not be presented as version 4 results.
+**Verified baseline run:** GitHub Actions run [49429103373](https://github.com/amerhwitat/test/actions/runs/49429103373) completed successfully on commit `723cac98d035129691720097461797801348cdd3`. It trained for five epochs with 1,024 synthetic samples per class, processed 17,945 language-model characters, and produced a checkpoint plus a passing ensemble forward-pass/normalization smoke test. The model included GRU, causal CNN and causal Transformer language heads, and GRU, CNN and hybrid CNN-GRU synthetic classifiers. This baseline run predates the expanded curriculum file added in the next revision.
+
+Baseline held-out synthetic metrics: GRU accuracy 73.66%, balanced accuracy 73.45%; CNN accuracy 89.51%, balanced accuracy 88.55%; hybrid CNN-GRU accuracy 85.85%, balanced accuracy 84.49%. These are synthetic-only task metrics and do not measure cryptographic strength or wallet-security performance.
+
+## Expanded curriculum retraining — queued for the next CI revision
+
+A new assistant-authored curriculum now covers entropy and CSPRNGs, hashes/MACs/KDFs, AEAD, elliptic-curve signatures, BIP32/BIP39/BIP44, Bitcoin address encodings, UTXOs, Script, multisignature, PSBT, CNN design, RNN/LSTM/GRU, causal Transformers, reinforcement-learning fundamentals, evaluation methodology, Python integration, and defensive wallet-data handling. `smart_model.py` now includes every Markdown knowledge-base file in training and records the corpus SHA-256. The updated checkpoint and metrics must be verified by the next successful CI training run; baseline metrics above are not claimed for the expanded corpus.
