@@ -53,7 +53,9 @@ def train(progress=None,epochs=5,samples=1024,corpus_path=None):
  cp=Path(corpus_path) if corpus_path else root/"data"/"training_corpus.txt"
  text=cp.read_text(encoding="utf-8",errors="replace")
  marker="### SOURCE: MODEL_AUTHORED_KNOWLEDGE"
- if marker in text:text=text.split(marker,1)[0].rstrip()
+ legacy_markers=[marker,"### SOURCE: CHIMERA_MODEL_KNOWLEDGE (assistant-authored curated notes)","### SOURCE: EXPANDED_CRYPTO_ML_CURRICULUM (assistant-authored curated notes)"]
+ positions=[text.find(value) for value in legacy_markers if text.find(value)>=0]
+ if positions:text=text[:min(positions)].rstrip()
  kb_dir=root/"knowledge_base"
  kb_files=sorted(kb_dir.glob("*.md")) if kb_dir.is_dir() else []
  if kb_files:
