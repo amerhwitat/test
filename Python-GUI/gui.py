@@ -577,7 +577,7 @@ class App(tk.Tk):
     result=inspect_address(network,address)
     def done():
      self.wallet_results.delete('1.0','end')
-     self.wallet_results.insert('end',json.dumps(result,indent=2,ensure_ascii=False)+'\\n')
+     self.wallet_results.insert('end',json.dumps(result,indent=2,ensure_ascii=False)+'\n')
      self.status.set(f'{network} address lookup complete — read-only')
     self.after(0,done)
    except Exception as exc:
