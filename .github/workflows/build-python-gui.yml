@@ -69,6 +69,15 @@ jobs:
       - name: Build native executable and release ZIP
         working-directory: Python-GUI
         run: python build_all.py --platform ${{ matrix.platform }} --skip-tests
+      - name: Smoke test packaged Windows executable
+        if: matrix.platform == 'windows'
+        working-directory: Python-GUI
+        shell: pwsh
+        run: |
+          & ".\\dist\\ChimeraPythonGUI.exe" --self-test
+          if ($LASTEXITCODE -ne 0) { throw "Packaged Windows executable self-test failed." }
+          if (-not (Test-Path ".\\chimera-python-gui-selftest.json")) { throw "Executable self-test report was not written." }
+          Get-Content ".\\chimera-python-gui-selftest.json"
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.artifact }}
