@@ -37,9 +37,13 @@ Run builds on the target operating system. Windows: `build_windows.bat`; Linux: 
 
 Windows output: `dist/ChimeraPythonGUI.exe` and `dist/ChimeraPythonGUI-Windows-Release.zip`. The GitHub Actions workflow `.github/workflows/build-python-gui.yml` builds the native Windows executable on `windows-latest` (alongside Linux and macOS builds) and uploads platform-specific artifacts. The Windows executable uses the stored `assets/icons/app.png` artwork converted to multi-resolution `chimera.ico`; the existing `terminal.png`, `security.png`, `code.png`, and `science.png` assets are used for GUI toolbar buttons. The workflow is triggered by changes under `Python-GUI/`.
 
+## Repository-wide Python inventory
+
+The `data/repository_python_inventory.json` snapshot records 1,353 tracked Python files and 81 path-based entrypoint candidates across 17 repositories as of 2026-12-15. It includes blob IDs for duplicate detection. Use the Repo Python Catalog tab to browse candidates and open their upstream source. The Refresh action scans repositories visible to the public GitHub API; private repositories require a local `GITHUB_TOKEN`. The Collect Sources tab can clone and collect Python/dependency files, subject to repository access. No source is executed automatically. Full integration requires per-program license, dependency, security and compatibility review.
+
 ## Imported sources and security
 
-The complete integrated distributable preserves 38 legacy Python scripts and 12 legacy TXT resources, including 22 Python and 9 TXT files from the latest `python-btc.zip`. Legacy scripts are view/export-only; they are not executed by the active GUI. Address/key/prediction TXT datasets are represented by sanitized summaries and excluded from generative training.
+A historical import manifest records 22 Python filenames and 9 TXT filenames from `python-btc.zip`. The original ZIP payload is not present in this source checkout, so those 31 files are not bundled here yet. Use Python Sources → Import ZIP to load the original archive locally. Imported Python files are view/export-only and never executed by the active GUI. Imported TXT data is sanitized before local storage; secret-like values and wallet prediction records are excluded from training and release packages. The repository-wide catalog separately indexes tracked Python paths across 17 repositories; candidate flags are heuristic and do not mean the programs have been integrated.
 
 Active tools focus on deterministic test-vector verification and read-only public address inspection. The app does not implement unknown-key guessing, private-key recovery, seed discovery, signing, transaction broadcasting or fund sweeping. Public explorer lookups can disclose queried addresses to third parties; use only addresses you are authorized to inspect.
 
