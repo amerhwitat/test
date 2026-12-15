@@ -1,61 +1,111 @@
 {
-  "model": "Chimera CNN + GRU Technical Research Models",
-  "architecture_version": 2,
+  "model": "Chimera CNN + GRU + Transformer Technical Research Ensemble",
+  "architecture_version": 4,
+  "ensemble": {
+    "strategy": "late probability/logit averaging",
+    "language": "mean of causal CNN, GRU and causal Transformer logits",
+    "sequence_risk": "mean of CNN, GRU and parallel CNN-GRU class probabilities",
+    "joint_checkpoint": true
+  },
   "components": [
-    "2-layer character-level GRU language model",
-    "causal 1D CNN character-level language model",
+    "2-layer character GRU language model",
+    "causal 1D CNN language model",
+    "2-layer causal Transformer language model",
     "2-layer GRU synthetic sequence classifier",
-    "1D CNN synthetic sequence classifier"
+    "1D CNN synthetic sequence classifier",
+    "parallel CNN-GRU synthetic sequence classifier"
   ],
   "language_models": {
-    "training_characters": 59420,
-    "vocabulary_size": 144,
+    "training_characters": 17945,
+    "vocabulary_size": 77,
     "sequence_length": 64,
     "epochs": 5,
     "gru_losses": [
-      4.586085007108491,
-      3.833235921530888,
-      3.6684714761273614,
-      3.4964937834904113,
-      3.3593315995972732
+      4.2837617132398815,
+      4.05208518770006,
+      3.592418114344279,
+      3.291810671488444,
+      3.2246864371829562
     ],
     "cnn_losses": [
-      4.494814741200414,
-      3.6979895789047768,
-      3.4280133494015397,
-      3.1777146191432557,
-      2.994368109209784
+      4.239786148071289,
+      3.8836896419525146,
+      3.498496744367811,
+      3.278007560306125,
+      3.155966387854682
+    ],
+    "transformer_losses": [
+      4.341203795539008,
+      3.738076368967692,
+      3.336640384462145,
+      3.1401718192630343,
+      3.0272382895151773
     ]
   },
   "synthetic_sequence_classifiers": {
     "input_bits": 256,
     "layout": "32 time steps x 8 bits per byte",
     "gru": {
-      "validation_accuracy": 0.8195121884346008,
-      "validation_precision": 0.924812030075188,
-      "validation_recall": 0.6577540106951871,
-      "validation_f1": 0.76875,
-      "validation_balanced_accuracy": 0.8064554806839164,
+      "validation_accuracy": 0.8609756231307983,
+      "validation_precision": 0.9391891891891891,
+      "validation_recall": 0.7433155080213903,
+      "validation_f1": 0.8298507462686566,
+      "validation_balanced_accuracy": 0.8514783818133858,
       "validation_confusion_matrix": {
-        "true_negative": 213,
-        "false_positive": 10,
-        "false_negative": 64,
-        "true_positive": 123
+        "true_negative": 214,
+        "false_positive": 9,
+        "false_negative": 48,
+        "true_positive": 139
       },
+      "losses": [
+        0.5987376868724823,
+        0.3962374206345815,
+        0.3856215327978134,
+        0.3596374871065983,
+        0.35826344788074493
+      ],
       "synthetic_samples_per_class": 1024
     },
     "cnn": {
-      "validation_accuracy": 0.8365853428840637,
-      "validation_precision": 1,
-      "validation_recall": 0.6417112299465241,
-      "validation_f1": 0.7817589576547231,
-      "validation_balanced_accuracy": 0.820855614973262,
+      "validation_accuracy": 0.8756097555160522,
+      "validation_precision": 1.0,
+      "validation_recall": 0.7272727272727273,
+      "validation_f1": 0.8421052631578948,
+      "validation_balanced_accuracy": 0.8636363636363636,
       "validation_confusion_matrix": {
         "true_negative": 223,
         "false_positive": 0,
-        "false_negative": 67,
-        "true_positive": 120
+        "false_negative": 51,
+        "true_positive": 136
       },
+      "losses": [
+        0.6140040388474097,
+        0.43662126534260237,
+        0.37409642482033145,
+        0.33196571154090077,
+        0.2972448052695164
+      ],
+      "synthetic_samples_per_class": 1024
+    },
+    "hybrid_cnn_gru": {
+      "validation_accuracy": 0.8512195348739624,
+      "validation_precision": 0.9846153846153847,
+      "validation_recall": 0.6844919786096256,
+      "validation_f1": 0.8075709779179809,
+      "validation_balanced_accuracy": 0.8377616843720774,
+      "validation_confusion_matrix": {
+        "true_negative": 221,
+        "false_positive": 2,
+        "false_negative": 59,
+        "true_positive": 128
+      },
+      "losses": [
+        0.6331315567860236,
+        0.4426297562626692,
+        0.38039936325871027,
+        0.3504149644420697,
+        0.32956718309567523
+      ],
       "synthetic_samples_per_class": 1024
     }
   },
@@ -63,5 +113,32 @@
   "knowledge_base_source": "knowledge_base/CHIMERA_MODEL_KNOWLEDGE.md",
   "device": "cpu",
   "scope": "Educational text modeling and controlled synthetic sequence classification only; no private-key recovery, candidate generation, signing or wallet discovery.",
-  "evaluation_caveat": "Synthetic-only validation does not establish real-world cryptographic security or production entropy quality."
+  "evaluation_caveat": "Synthetic-only validation does not establish real-world cryptographic security or production entropy quality.",
+  "ensemble_smoke_test": {
+    "passed": true,
+    "language_logits_shape": [
+      2,
+      64,
+      77
+    ],
+    "risk_probabilities_shape": [
+      2,
+      2
+    ],
+    "language_components": [
+      "GRU",
+      "causal CNN",
+      "causal Transformer"
+    ],
+    "risk_components": [
+      "GRU",
+      "CNN",
+      "hybrid CNN-GRU"
+    ],
+    "fused_probability_sums": [
+      1.0,
+      1.0
+    ]
+  },
+  "checkpoint_path": "models/chimera_smart_model.pt"
 }
